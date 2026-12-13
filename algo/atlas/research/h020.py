@@ -31,7 +31,10 @@ def legs(code: str, side: int, atm: float) -> list[tuple[float, str, int]]:
     return {"B1": [(atm - side * STEP, own, 1)],
             "S1": [(atm + side * STEP, opp, -1)],
             "S0": [(atm, opp, -1)],
-            "SP": [(atm, opp, -1), (atm - side * 4 * STEP, opp, 1)]}[code]
+            "SP": [(atm, opp, -1), (atm - side * 4 * STEP, opp, 1)],
+            # H025 debit spreads: D1 buy 1-ITM / sell 1-OTM (2 strikes apart); D2 buy ATM / sell 4 strikes OTM
+            "D1": [(atm - side * STEP, own, 1), (atm + side * STEP, own, -1)],
+            "D2": [(atm, own, 1), (atm + side * 4 * STEP, own, -1)]}[code]
 
 
 def _fill(p, sign, spread, opening):
@@ -40,17 +43,19 @@ def _fill(p, sign, spread, opening):
     return p * (1 + spread) if buy else p * (1 - spread)
 
 
-def trade_struct(ix, day, m1, sig, pr, exp, eod_row, spread=T.SPREAD, cost_mult=1.0, strike=None) -> dict:
+def trade_struct(ix, day, m1, sig, pr, exp, eod_row, spread=T.SPREAD, cost_mult=1.0, strike=None,
+                 structs=STRUCTS) -> dict:
     side = sig["side"]
     lot, _ = lot_of(eod_row._asdict() if hasattr(eod_row, "_asdict") else eod_row)
-    path = m1[(m1.index >= pd.Timestamp(f"{day} 13:30")) & (m1.index <= pd.Timestamp(f"{day} 15:14"))]
+    start = pd.Timestamp(sig.get("t_entry") or f"{day} 13:30")          # H025 ORB signals carry their own entry
+    path = m1[(m1.index >= start) & (m1.index <= pd.Timestamp(f"{day} 15:14"))]
     if path.empty or not lot or not np.isfinite(lot):
         return dict(skip="no path or lot")
     t0, s0 = path.index[0], float(path["open"].iloc[0])
     atm = round(sig["c"] / STEP) * STEP
     out = dict(lot=lot, move=side * (float(path["close"].iloc[-1]) / s0 - 1) * 100, s0=s0)
     bars = list(path.itertuples())
-    for code in STRUCTS:
+    for code in structs:
         L = legs(code, side, atm)
         p0 = [pr.price(exp, k, ty, s0, t0) for k, ty, _ in L]
         if any(p is None for p in p0):
@@ -106,9 +111,10 @@ def control_signal(b5):
     return dict(side=side, c=c, vwap=vwap, move=c / float(b["open"].iloc[0]) - 1, idx_stop=stop)
 
 
-def run(control=False, **kw) -> pd.DataFrame:
+def run(control=False, structs=STRUCTS, **kw) -> pd.DataFrame:
+    from functools import partial
     old_t, old_s = T.trade, T.signal
-    T.trade = trade_struct
+    T.trade = partial(trade_struct, structs=structs)
     if control:
         T.signal = control_signal
     try:
@@ -116,7 +122,7 @@ def run(control=False, **kw) -> pd.DataFrame:
     finally:
         T.trade, T.signal = old_t, old_s
     t = t[t["skip"].isna()] if "skip" in t else t
-    ok = t[[f"net_{c}" for c in STRUCTS]].notna().all(axis=1)
+    ok = t[[f"net_{c}" for c in structs]].notna().all(axis=1)
     return t[ok].sort_values("day").reset_index(drop=True)
 
 
