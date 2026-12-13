@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from .. import costs as C
+from ...research import DATA as IDATA
 from ..config import DATA, RESULTS
 from ..options import pricing as P
 from . import regime as R
@@ -121,14 +122,55 @@ def vix_flags(day, vixm: pd.Series | None, vixd: pd.Series) -> tuple[float, bool
     return float(v.iloc[-1]), bool(len(prev) >= 120 and v.iloc[-1] > prev.quantile(2 / 3))
 
 
-def run(ix="NIFTY", data=None, months=None, reg=None) -> pd.DataFrame:
+def open_pricer(Pz, ix, day, d1):
+    """H022-R: IV per strike implied from the contract's REAL expiry-day OPEN print and the index open (09:15)."""
+    e = Pz.eod_of(str(day))
+    if e.empty or "open" not in e:
+        return None
+    e = e[e["open"] > 0].copy()
+    e["close"] = e["open"]
+    return T.DayPricer(e, ix, float(d1["open"].iloc[0]), d1.index[0], Pz.r) if len(e) else None
+
+
+def open_bias(ix="NIFTY", data=None, months=None) -> pd.DataFrame:
+    """Previous-day-IV model price at 09:15 vs the REAL expiry-day open print, OTM / ATM strikes, all expiry days."""
+    from .h018 import Pricers
+    m1, _ = data if data else T.load_index(ix)
+    m1 = m1[m1.index >= START[ix]]
+    days = sorted(set(m1.index.date))
+    Pz = Pricers(ix, m1, days, months)
+    rows = []
+    for day in days:
+        got = Pz.get(day)
+        if got is None or got[1][0] != str(day):
+            continue
+        pr, exps, d1 = got
+        e = Pz.eod_of(str(day))
+        if e.empty or "open" not in e:
+            continue
+        e = e[(e["expiry"] == exps[0]) & (e["open"] > 0)].set_index(["strike", "type"])
+        S, t0 = float(d1["open"].iloc[0]), d1.index[0]
+        atm = round(S / STEP[ix]) * STEP[ix]
+        for n in range(4):
+            for ty, sg in (("CE", 1), ("PE", -1)):
+                k = float(atm + sg * n * STEP[ix])
+                if (k, ty) not in e.index:
+                    continue
+                m = pr.price(exps[0], k, ty, S, t0)
+                real = float(e.loc[(k, ty), "open"])
+                if m is not None and real > 0:
+                    rows.append(dict(ix=ix, day=str(day), steps_otm=n, type=ty, model=m, real=real, ratio=m / real))
+    return pd.DataFrame(rows)
+
+
+def run(ix="NIFTY", data=None, months=None, reg=None, pricing="open") -> pd.DataFrame:
     from .h018 import Pricers
     m1, _ = data if data else T.load_index(ix)
     m1 = m1[m1.index >= START[ix]]
     days = sorted(set(m1.index.date))
     Pz = Pricers(ix, m1, days, months)
     try:
-        vixm = pd.read_parquet(DATA / "INDIAVIX_minute.parquet")["close"]
+        vixm = pd.read_parquet(IDATA / "INDIAVIX_minute.parquet")["close"]
         vixd = vixm.groupby(vixm.index.date).last()
         vixd.index = pd.Index(vixd.index)
     except Exception:
@@ -142,6 +184,10 @@ def run(ix="NIFTY", data=None, months=None, reg=None) -> pd.DataFrame:
         pr, exps, d1 = got
         if exps[0] != str(day) or i == 0:
             continue
+        if pricing == "open":
+            pr = open_pricer(Pz, ix, day, d1)
+            if pr is None:
+                continue
         open_ = float(d1["open"].iloc[0])
         gap = 100 * (open_ / float(closes[days[i - 1]]) - 1)
         vix, vix_hi = vix_flags(day, vixm, vixd)
@@ -169,7 +215,7 @@ def run(ix="NIFTY", data=None, months=None, reg=None) -> pd.DataFrame:
                     for prm in params:
                         a = sim(paths, legs, lot, T.EXCH[ix], mode, prm)
                         s = sim(paths, legs, lot, T.EXCH[ix], mode, prm, sp=2 * SPREAD, cm=1.5)
-                        rows.append(dict(ix=ix, day=str(day), year=day.year, struct=code, entry=t_in.strftime("%H:%M"),
+                        rows.append(dict(ix=ix, pricing=pricing, day=str(day), year=day.year, struct=code, entry=t_in.strftime("%H:%M"),
                                          exit=t_out.strftime("%H:%M"), stop=prm, lot=lot, gap=gap, vix=vix,
                                          vix_hi=vix_hi, ivr=rg.ivr if rg is not None else np.nan,
                                          ivp=rg.ivp if rg is not None else np.nan,
@@ -261,15 +307,34 @@ HDR = ["| Variant | n | Rs/trade (5..95% CI) | total | win | max DD | worst | av
        "|---|---|---|---|---|---|---|---|---|---|---|"]
 
 
-def report(t: pd.DataFrame, real: list) -> str:
-    L = ["# H022 - expiry-day (0DTE) short premium (SEMI-SYNTHETIC intraday prices; pre-registered)", "",
-         "Previous day's bhavcopy IV per strike, constant in the day (no intraday IV crush / spike); 0.5% spread each "
-         "side; full charges; 1 lot of the era. Iron fly / condor = defined risk; straddle / strangle = naked (margin "
-         "~Rs 1-2 lakh, not fundable with Rs 25k).", ""]
-    for ix, gi in t.groupby("ix"):
+PRICING = {"open": "H022-R PRIMARY: IV from the REAL expiry-day OPEN print per strike",
+           "prev": "as first registered: previous day's close IV (calendar clock - premiums understated, see bias table)"}
+
+
+def bias_md(b: pd.DataFrame) -> list[str]:
+    if b.empty:
+        return []
+    L = ["## Pricer check: previous-day-IV model at 09:15 / REAL expiry-day open print (median ratio; 1.00 = exact)", "",
+         "| Index | Strike | n | median ratio | 25%..75% |", "|---|---|---|---|---|"]
+    for (ix, n), g in b.groupby(["ix", "steps_otm"]):
+        q = g.ratio.quantile([0.25, 0.5, 0.75])
+        L.append(f"| {ix} | {'ATM' if n == 0 else f'{n} step(s) OTM'} | {len(g)} | {q[0.5]:.2f} | "
+                 f"{q[0.25]:.2f}..{q[0.75]:.2f} |")
+    return L + [""]
+
+
+def report(t: pd.DataFrame, real: list, bias: pd.DataFrame | None = None) -> str:
+    L = ["# H022 - expiry-day (0DTE) short premium (SEMI-SYNTHETIC intraday prices; pre-registered + H022-R addendum)",
+         "", "IV per strike held constant in the day (no intraday IV crush / spike); 0.5% spread each side; full "
+         "charges; 1 lot of the era. Iron fly / condor = defined risk; straddle / strangle = naked (margin ~Rs 1-2 "
+         "lakh, not fundable with Rs 25k).", ""]
+    L += bias_md(bias if bias is not None else pd.DataFrame())
+    if "pricing" not in t:
+        t = t.assign(pricing="open")
+    for (pg, ix), gi in sorted(t.groupby(["pricing", "ix"]), key=lambda kv: (kv[0][0] != "open", kv[0][1])):
         prim = gi[(gi.struct == "IF") & (gi.entry == "09:20") & (gi.exit == "15:15") & (gi.stop == 0.5)]
         sec = gi[(gi.struct == "SS") & (gi.entry == "09:20") & (gi.exit == "15:15") & (gi.stop == 0.3)]
-        L += [f"## {ix} expiry days", ""] + HDR
+        L += [f"## {ix} expiry days - {PRICING.get(pg, pg)}", ""] + HDR
         for fn, f in FILTERS.items():
             L.append(line(f"PRIMARY iron fly, basket stop 0.5x, {fn}", prim[f(prim)]))
         for fn, f in FILTERS.items():
@@ -281,7 +346,8 @@ def report(t: pd.DataFrame, real: list) -> str:
              if b[0] > 0 and prim[prim.year < SPLIT].net.mean() > 0 and prim[prim.year >= SPLIT].net.mean() > 0
              and prim.net_stress.mean() > 0 else "KILL" if b[2] < 0 else "FAIL (no proven edge)")
         sens = gi[FILTERS["F1 skip high VIX"](gi)].groupby(["struct", "entry", "exit", "stop"]).net.mean()
-        L += ["", f"**Verdict ({ix}, primary with F1): {v}**", "",
+        L += ["", f"**Verdict ({ix}, {'H022-R' if pg == 'open' else 'first registration'}, primary with F1): {v}**",
+              "",
               f"Sensitivity (all {len(sens)} variants, F1): {100 * (sens > 0).mean():.0f}% have mean > 0; best "
               f"{sens.max():+,.0f}, worst {sens.min():+,.0f}.", "",
               "| Structure | Rs/trade by variant (F1) |", "|---|---|"]
@@ -298,19 +364,23 @@ def report(t: pd.DataFrame, real: list) -> str:
 
 def main():
     reg = R.table()
-    out, real = [], []
+    out, real, bias = [], [], []
     for ix in ("NIFTY", "SENSEX"):
         try:
-            t = run(ix, reg=reg)
+            bias.append(open_bias(ix))
+            for pg in ("open", "prev"):
+                t = run(ix, reg=reg, pricing=pg)
+                print(ix, pg, len(t), flush=True)
+                out.append(t)
         except FileNotFoundError:
             continue
-        print(ix, len(t), flush=True)
-        out.append(t)
         real += real_check(ix)
     t = pd.concat(out, ignore_index=True)
+    b = pd.concat(bias, ignore_index=True) if bias else pd.DataFrame()
     RESULTS.mkdir(parents=True, exist_ok=True)
     t.to_csv(RESULTS / "H022_trades.csv.gz", index=False)
-    (RESULTS / "H022.md").write_text(report(t, real))
+    b.to_csv(RESULTS / "H022_pricer_bias.csv", index=False)
+    (RESULTS / "H022.md").write_text(report(t, real, b))
     print((RESULTS / "H022.md").read_text())
 
 

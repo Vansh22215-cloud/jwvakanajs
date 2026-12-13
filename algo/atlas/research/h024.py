@@ -285,7 +285,9 @@ def orb_report(t: pd.DataFrame) -> list[str]:
         s = stats(prim)
         L += [f"### {ix}", "", *HDR,
               row_md(f"**PRIMARY ORB-30, F4, -30% / +60%**", s),
-              row_md("same days, direction FLIPPED (control)", stats(ctl))]
+              row_md("same days, direction FLIPPED (control)", stats(ctl)),
+              row_md("primary, NON-expiry days only (pricer validated same-day)", stats(prim[prim.dte > 0])),
+              row_md("primary, expiry days only (previous-day IV: buyers favoured)", stats(prim[prim.dte == 0]))]
         for f in ("F0", "F1", "F2", "F3"):
             g = own[(own.rng == 30) & (own.stop == 0.3) & (own.tgt == 0.6)]
             g = g if f == "F0" else g[g[f]]

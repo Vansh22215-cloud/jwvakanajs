@@ -18,7 +18,8 @@ def market(n=40):
         m1s.append(m1)
         for e in exps:
             if 0 <= (pd.Timestamp(e) - d).days <= 10:
-                es.append(eod(m1, ds, e))
+                a, o = eod(m1, ds, e), eod(m1.iloc[:1], ds, e)[["strike", "type", "close"]]
+                es.append(a.merge(o.rename(columns={"close": "open"}), on=["strike", "type"], how="left"))
     E = pd.concat(es)
     return (pd.concat(m1s), None), (lambda ym: E[E.day.str.startswith(ym)])
 
@@ -36,8 +37,10 @@ def test_leg_stop_and_basket():
 
 def test_end_to_end():
     data, months = market()
-    t = H.run("NIFTY", data=data, months=months)
-    assert len(t) and set(t.struct) == {"SS", "SG", "IF", "IC"}
+    t = pd.concat([H.run("NIFTY", data=data, months=months, pricing=pg) for pg in ("open", "prev")])
+    assert len(t) and set(t.struct) == {"SS", "SG", "IF", "IC"} and set(t.pricing) == {"open", "prev"}
+    b = H.open_bias("NIFTY", data=data, months=months)
+    assert len(b) and (b.ratio > 0).all()
     assert (t[t.struct.isin(["IF", "IC"])].net > -1e9).all()
-    md = H.report(t, [])
-    assert "PRIMARY iron fly" in md and "Verdict" in md
+    md = H.report(t, [], b)
+    assert "PRIMARY iron fly" in md and "H022-R" in md and "Pricer check" in md

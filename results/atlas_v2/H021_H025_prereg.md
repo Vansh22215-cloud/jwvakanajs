@@ -70,3 +70,17 @@ strikes OTM; SP credit spread (from H020) for reference.
   mean / standard deviation per trade (bootstrap CI). "Better" = risk-adjusted CI > 0 without a mean CI < 0.
 
 Nothing here changes a live rule; any adoption needs the owner's approval.
+
+## Addendum 13 Dec 2026 (written after the first H022 run, BEFORE the corrected run) - H022-R
+Two defects found in the first H022 run, fixed before any re-run:
+1. The VIX filter read the wrong folder (data/atlas instead of data/), so F1 never removed a day (F1 == F0). Fixed.
+2. Pricer clock: IV is implied from the previous day's close on a CALENDAR clock (1,440 min to a next-day expiry), then
+   held for the expiry day, when only ~375 min are left. The overnight then "uses up" ~75% of the priced variance, so
+   expiry-day premiums are understated (~half), which biases short premium DOWN and long premium UP.
+   Measured directly: model price at 09:15 (previous-day IV, index open) vs the REAL bhavcopy OPEN of the same
+   expiry-day contract (ATM, +-1, +-2, +-3 strike steps), median ratio per moneyness, all expiry days.
+H022-R (now the PRIMARY pricing for H022): IV implied per strike from that contract's REAL expiry-day OPEN print and
+the index open at 09:15 (known before the 09:20 entry; no lookahead for liquid strikes - illiquid strikes whose first
+trade is later are a stated limitation), then the same rules, primaries, filters and decision rule as above.
+The registered previous-day-IV run is still reported beside it. The same clock issue affects expiry-day trades in
+H014 / H020 / H024 (buyers favoured); H024 reports its expiry-day trades separately, and the bias table quantifies it.
