@@ -983,3 +983,8 @@ P(day high already in) 93% · P(day low already in) 37% (model, out-of-sample AU
 <b>Tested rules</b> (afternoon trend = best available, NOT independently validated: in-sample threshold, futures walk-forward 2023-26 t 2.2 on 34 trades, option prices model-based - results/trend_audit.md):
   Afternoon trend: decided at 13:30 by the trend job (see its alert).
 <b>Decision: NO TRADE now</b> - nothing else in the engine has a tested edge after costs (results/nifty_engine.md).
+
+**2026-12-14 15:39** F&O stock signals 2026-12-14, SIGNAL-PRICE figure (1 futures lot at the signal price - theoretical, not fills; realistic P&L = the MIS/option legs): 3 signal(s), Rs -120 today, Rs +88,215 since start (218 stocks scanned)
+gap & go: LONG SUNPHARMA26DECFUT x350 in 1980.0 @ 10:15, stop 1960.0, out 1983.3 (15:15) -> Rs +601
+gap & go: SHORT GMRAIRPORT26DECFUT x6975 in 93.64 @ 10:20, stop 94.83, out 92.82 (15:15) -> Rs +5,197
+gap & go: LONG NBCC26DECFUT x6500 in 75.65 @ 10:25, stop 74.8, out 74.8 (stop) -> Rs -5,918
