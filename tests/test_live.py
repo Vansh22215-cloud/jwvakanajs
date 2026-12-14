@@ -110,3 +110,34 @@ def test_close_sweeps_todays_orphan_open_trend_trade(tmp_path, monkeypatch):
     assert b[0]["status"] == "closed" and b[0]["exit"] == 50.0 and b[0]["pnl"] < 0
     assert b[1]["pnl"] == 5                                  # history untouched
     assert any("SELL X" in s for s in sent)                  # the owner gets an exit alert
+
+
+def test_trend_late_start_uses_only_bars_to_1325_like_the_backtest(tmp_path, monkeypatch):
+    """Audit B06: an Actions start at 13:45 must decide on the same bars (<= 13:25) as trend_options.signal."""
+    import numpy as np
+    from datetime import datetime
+    from algo.atlas.research import trend_options as T
+    idx = pd.date_range("2026-12-15 09:15", "2026-12-15 13:40", freq="5min")
+    c = np.r_[np.linspace(24000, 24240, len(idx) - 3), 24280, 24300, 24320]      # +1.0% at 13:25, +1.3% by 13:40
+    bars = pd.DataFrame(dict(open=np.r_[24000, c[:-1]], high=c + 2, low=c - 2, close=c), index=idx)
+    assert T.signal(bars) is None                                                 # the rule: no trade
+
+    class K:
+        def instruments(self):
+            return pd.DataFrame([dict(name=n, expiry=date(2026, 12, 15), strike=1.0, instrument_type="CE",
+                                      tradingsymbol="Z") for n in ("NIFTY", "BANKNIFTY")])
+
+        def candles(self, *a, **k):
+            return bars
+
+        def ltp(self, s):
+            raise AssertionError("no trade expected")
+
+    monkeypatch.setattr(live, "PAPER_F", tmp_path / "p.json")
+    monkeypatch.setattr(live, "now", lambda: datetime(2026, 12, 15, 13, 45))
+    monkeypatch.setattr(live, "may_open", lambda: True)
+    said = []
+    monkeypatch.setattr(live, "tell", lambda *a, **k: said.append(k.get("text", "")))
+    live.trend(K())
+    assert live.load_book() == []
+    assert len(said) == 2 and all("+1.00%" in s and "no afternoon trend" in s for s in said)

@@ -294,6 +294,7 @@ def trend(k=None, until=time(15, 15)):
         if any(t["day"] == str(today) and t["strat"] == "trend" and t["index"] == ix for t in book):
             continue
         b = today_bars(k, ix)
+        b = b[b.index.time <= time(13, 25)]          # audit B06: the 13:30 rule's bars, same as trend_options.signal
         if len(b) < 40:
             continue
         o0, c = float(b["open"].iloc[0]), float(b["close"].iloc[-1])
