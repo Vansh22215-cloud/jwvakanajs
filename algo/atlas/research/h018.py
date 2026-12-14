@@ -265,7 +265,7 @@ def progress(msg: str):
 
 
 class Pricers:
-    """DayPricer per (index, day) built the H014 way (expiry day -> previous trading day's IV anchor)."""
+    """DayPricer per (index, day), anchored by trend_options.ANCHOR (audit B04/B11: IV known at entry)."""
 
     def __init__(self, ix, m1, days, months=None):
         self.ix, self.r = ix, load("kite")["risk_free"]
@@ -293,15 +293,8 @@ class Pricers:
         if not exps:
             return None
         dte = (pd.Timestamp(exps[0]) - pd.Timestamp(day)).days
-        if dte == 0:
-            pday = self.days[i - 1] if i else None
-            p1, pe = (self.g1.get(pday), self.eod_of(str(pday))) if pday else (None, pd.DataFrame())
-            if p1 is None or p1.empty or pe.empty:
-                return None
-            pr = T.DayPricer(pe, self.ix, float(p1["close"].iloc[-1]), p1.index[-1], self.r)
-        else:
-            pr = T.DayPricer(e_day, self.ix, float(d1["close"].iloc[-1]), d1.index[-1], self.r)
-        return pr, exps, d1
+        pr, _ = T.anchor_pricer(self.eod_of, self.g1, self.days, i, self.ix, self.r, dte)   # audit B04/B11
+        return (pr, exps, d1) if pr is not None else None
 
 
 def option_leg(P: Pricers, ix, t, opp_exit=None, idx_tgt=None, stop_mode="touch", idx_stop=None):

@@ -4,6 +4,7 @@ Runs on Actions (index minute data decrypted from git + EOD Release assets).
   python -m algo.atlas.research.trend_options -> results/atlas_v2/H014_trend_as_options.md / H014_trades.csv.gz"""
 from __future__ import annotations
 
+import os
 from datetime import time
 
 import numpy as np
@@ -25,6 +26,13 @@ START = {"NIFTY": "2019-01-01", "BANKNIFTY": "2019-01-01", "SENSEX": "2024-01-01
 CAP = 0.05 * 25_271.35
 SPREAD = 0.005
 SPLIT = 2023
+# Audit B04/B11 (owner-approved 14 Dec): which IV the semi-synthetic pricer uses.
+#   "entry"  (default): only what is known at entry - expiry day: IV from that day's REAL open print + index open
+#            (B04: the previous day's IV understated expiry-day premiums 0.21-0.59x); other days: the previous
+#            trading day's close (B11: same-day close IV is not known at 13:30).
+#   "legacy": the pre-audit method (expiry day: previous-day IV; other days: that day's close) - reproduces the
+#            original H014/H019/H020/H024/H025/H026 numbers.
+ANCHOR = os.environ.get("ATLAS_ANCHOR", "entry")
 
 
 def load_index(ix: str):
@@ -112,6 +120,31 @@ def trade(ix: str, day, m1: pd.DataFrame, sig: dict, pr: DayPricer, exp: str, eo
                 idx_pts=side * (s_exit - float(path["open"].iloc[0])), premium=entry * lot, source="semi_synthetic")
 
 
+def anchor_pricer(eod_of, g1, days, i, ix, r, dte, anchor=None):
+    """(DayPricer | None, label) for days[i] under ANCHOR (see above). g1: {date: that day's 1-min index bars}."""
+    anchor = anchor or ANCHOR
+    day = days[i]
+    d1 = g1.get(day)
+    pday = days[i - 1] if i else None
+    p1, pe = (g1.get(pday), eod_of(str(pday))) if pday else (None, pd.DataFrame())
+    prev = None if p1 is None or p1.empty or pe.empty else DayPricer(pe, ix, float(p1["close"].iloc[-1]), p1.index[-1], r)
+    if anchor == "legacy":
+        if dte == 0:
+            return (prev, "prev_day") if prev else (None, "no previous-day anchor")
+        return DayPricer(eod_of(str(day)), ix, float(d1["close"].iloc[-1]), d1.index[-1], r), "same_day"
+    if anchor != "entry":
+        raise ValueError(f"ATLAS_ANCHOR must be entry or legacy, not {anchor!r}")
+    if dte == 0:
+        e = eod_of(str(day))
+        if len(e) and "open" in e:
+            e = e[e["open"] > 0].copy()
+            e["close"] = e["open"]
+            if len(e):
+                return DayPricer(e, ix, float(d1["open"].iloc[0]), d1.index[0], r), "open_print"
+        return None, "no expiry-day open print"
+    return (prev, "prev_close") if prev else (None, "no previous-day anchor")
+
+
 def _eod_index(months, ix):
     """{day: that index's option rows} per month, built once (month files hold every symbol)."""
     cache = {}
@@ -161,20 +194,15 @@ def run(spread=SPREAD, cost_mult=1.0, months=eod_month, indices=("NIFTY", "BANKN
                 continue
             dte = (pd.Timestamp(exps[0]) - pd.Timestamp(day)).days
             base = dict(index=ix, day=str(day), year=day.year, side=sig["side"], move=sig["move"], dte=dte,
-                        anchor="prev_day" if dte == 0 else "same_day", live_day=live_day, itm=itm)
+                        live_day=live_day, itm=itm)
             if feats:
                 base.update(features(g5[day], g5.get(days[i - 1]) if i else None, sig["side"]),
                             exp_type=exp_type(exps, exps[0]))
-            if dte == 0:        # expiry-day close is ~intrinsic (no IV in it): anchor on the previous trading day
-                pday = days[i - 1] if i else None
-                p1 = g1.get(pday) if pday else None
-                pe = eod_of(str(pday)) if pday else pd.DataFrame()
-                if p1 is None or p1.empty or pe.empty:
-                    rows.append(dict(base, skip="no previous-day anchor"))
-                    continue
-                pr = DayPricer(pe, ix, float(p1["close"].iloc[-1]), p1.index[-1], r)
-            else:
-                pr = DayPricer(e_day, ix, float(d1["close"].iloc[-1]), d1.index[-1], r)
+            pr, lab = anchor_pricer(eod_of, g1, days, i, ix, r, dte)        # audit B04/B11
+            base["anchor"] = lab
+            if pr is None:
+                rows.append(dict(base, skip=lab))
+                continue
             typ = "CE" if sig["side"] > 0 else "PE"
             strike = round(sig["c"] / STEP[ix]) * STEP[ix] - itm * sig["side"] * STEP[ix]
             row = pr.contract(exps[0], strike, typ)
