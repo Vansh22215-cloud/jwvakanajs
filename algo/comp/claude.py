@@ -69,8 +69,8 @@ def chain():
     for f in C.MARKET.glob("chain_*.csv"):
         try:
             out.update({r.symbol: r for r in pd.read_csv(f).itertuples()})
-        except Exception:
-            pass
+        except (OSError, ValueError, AttributeError, pd.errors.ParserError, pd.errors.EmptyDataError) as e:
+            print(f"comp.claude: skipped unreadable {f.name}: {type(e).__name__}: {e}", file=sys.stderr)
     return out
 
 
@@ -78,19 +78,31 @@ def log_path(trader="CLAUDE"):
     return C.CLAUDE_LOG if trader == "CLAUDE" else C.OUT / C.DISCRETIONARY[trader][0] / "decisions.jsonl"
 
 
-def free_cash(trader="CLAUDE"):
+def _book(trader):
+    """The trader's own book.json; None only when it does not exist yet. A corrupt book RAISES (audit A1): treating
+    it as 'full cash, no positions' could let the trader overspend or open a second position."""
+    f = C.OUT / C.DISCRETIONARY[trader][0] / "book.json"
     try:
-        return float(json.loads((C.OUT / C.DISCRETIONARY[trader][0] / "book.json").read_text())["cash"])
-    except Exception:
-        return C.CAPITAL
+        txt = f.read_text()
+    except FileNotFoundError:
+        return None
+    try:
+        b = json.loads(txt)
+        float(b["cash"]), list(b["open"])
+        return b
+    except (ValueError, KeyError, TypeError) as e:
+        raise ValueError(f"corrupt competition book {f}: {type(e).__name__}: {e}") from e
+
+
+def free_cash(trader="CLAUDE"):
+    b = _book(trader)
+    return C.CAPITAL if b is None else float(b["cash"])
 
 
 def open_positions(trader="CLAUDE"):
     """{id: position} from the trader's own book.json (filled, still open)."""
-    try:
-        return {x["id"]: x for x in json.loads((C.OUT / C.DISCRETIONARY[trader][0] / "book.json").read_text())["open"]}
-    except Exception:
-        return {}
+    b = _book(trader)
+    return {} if b is None else {x["id"]: x for x in b["open"]}
 
 
 def _check_trigger(tr, symbol):
@@ -226,8 +238,11 @@ def _snap_ref():
     out = {}
     try:
         out["now_snapshot_ist"] = json.loads((C.MARKET / "now.json").read_text()).get("snapshot_ist")
-    except Exception:
+    except FileNotFoundError:
         pass
+    except (ValueError, AttributeError) as e:
+        out["now_snapshot_ist"] = None
+        print(f"comp.claude: unreadable now.json: {type(e).__name__}: {e}", file=sys.stderr)
     hs = hashlib.sha256()
     for f in sorted(C.MARKET.glob("*.csv")) + [C.MARKET / "now.json"]:
         if f.exists():

@@ -27,6 +27,14 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt pytest
-      - name: Decrypt data (tests that need it skip when it is absent, e.g. on fork PRs)
-        run: python3 tools/gitcrypt.py setup || true
+      - name: Decrypt data (tests that need it skip only when there is NO key, e.g. on fork PRs)
+        run: |
+          if [ -z "$CRYPT_KEY" ]; then
+            echo "::warning::no CRYPT_KEY (fork PR?) - data tests will skip"; python3 tools/gitcrypt.py setup || true
+          else
+            python3 tools/gitcrypt.py setup                  # audit B12: a failed decrypt must fail CI, not skip tests
+            if [ "$(head -c 9 data/NIFTY_day.parquet)" = "NSECRYPT1" ]; then
+              echo "::error::CRYPT_KEY is set but data/ is still encrypted"; exit 1
+            fi
+          fi
       - run: python -m pytest -q
