@@ -33,12 +33,12 @@ Research done during the audit: **H026** (the owner's friend's flipped-level ret
 
 | Bug | Severity | Why not fixed |
 |---|---|---|
-| B04 | P1 | **needs-data (Actions run).** Expiry-day option prices use the previous day's IV, which favours buyers. It may change the H014 evidence behind the live trend rule. The fix + re-run of H014 / H019 / H020 / H024 / H025 / H026 is a research run. Real expiry quotes arrive 22-24 Dec. |
-| B11 | P2 | needs-data: fold into the B04 re-run (non-expiry IV taken from the same day's close; median error 3%). |
+| B04 | P1 | **FIXED 908b1599 (owner-approved 14 Dec); re-runs pending.** Expiry-day IV now comes from that day's real open print (`trend_options.ANCHOR=entry`; `legacy` reproduces the registered numbers). Re-runs of H014/H019/H020/H024/H025/H026 write to results/atlas_v2/b04/ (atlas.yml modes b04-*). |
+| B11 | P2 | **FIXED 908b1599** with B04: non-expiry days use the previous close's IV. |
 | B07 | P2 | out-of-scope of the owner's pick: `next_trading_day` ignores NSE holidays (about 2-4 rule days a year). Next in line. |
-| B08 | P2 | **needs-approval:** the paper loss cap is 5% of the starting capital, not of the current fund. |
-| B13 | P2 | **needs-approval:** paper fills at LTP (optimistic); change to 1 tick + spread. |
-| B09 / B10 | P2 | **needs-approval (gapgo_v1 PROTECTED):** a ban-list failure reads as "no bans"; an unreadable alert state can re-send alerts. |
+| B08 | P2 | **FIXED a9df7c31 (owner-approved 14 Dec):** paper loss caps = 5% / 10% of the fund at the start of the day; each trade keeps its cap. |
+| B13 | P2 | **FIXED f77b44a0 (owner-approved 14 Dec):** paper option fills pay half a 0.5% spread + 1 tick each side. |
+| B09 / B10 | P2 | **FIXED 71b0f565 / d500379d (owner-approved 14 Dec, gapgo_v1 path; regression tests unchanged and passing):** unknown ban list is flagged in the alert; a corrupt alert state stops the scan with a Telegram warning. |
 | B05 | P1 suspected | **dropped after analysis:** the single `live` queue serialises the stock-file writers. Splitting it would add a duplicate-alert race, and no collision exists (the dispatchers skip during stocksloop). |
 | B14 | P2 | needs-data: stock-history survivorship exposure not measured. |
 | B15 | P3 | out-of-scope: CAPITAL / FUND duplicated in 3 files. |
