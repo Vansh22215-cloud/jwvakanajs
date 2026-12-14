@@ -428,6 +428,28 @@
    "mis_margin": 3960,
    "mis_fits": true,
    "mis_risk": 233
+  },
+  "GMRAIRPORT": {
+   "strat": "gap & go",
+   "side": -1,
+   "px_in": 93.64,
+   "stop": 94.83,
+   "t_in": "2026-12-14 10:20:00",
+   "exited": false,
+   "alerted": "2026-12-14 10:25:20.000157",
+   "alert_timestamp": "2026-12-14 10:25:20.000157",
+   "lag_seconds": 20,
+   "price_at_alert": 93.64,
+   "execution_status": "ON_TIME",
+   "opt": "GMRAIRPORT26DEC95PE",
+   "opt_invested": 20228,
+   "opt_fits": false,
+   "real_fits": true,
+   "real_invested": 4195,
+   "mis_qty": 224,
+   "mis_margin": 4195,
+   "mis_fits": true,
+   "mis_risk": 302
   }
  }
 }
