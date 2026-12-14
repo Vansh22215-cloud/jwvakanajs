@@ -107,7 +107,7 @@ def test_close_sweeps_todays_orphan_open_trend_trade(tmp_path, monkeypatch):
 
     live.close(K())
     b = live.load_book()
-    assert b[0]["status"] == "closed" and b[0]["exit"] == 50.0 and b[0]["pnl"] < 0
+    assert b[0]["status"] == "closed" and b[0]["exit"] == live.paper_fill(50.0, -1) and b[0]["pnl"] < 0
     assert b[1]["pnl"] == 5                                  # history untouched
     assert any("SELL X" in s for s in sent)                  # the owner gets an exit alert
 

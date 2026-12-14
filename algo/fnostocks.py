@@ -423,8 +423,8 @@ def option_legs(k, nfo, rows, today, alerts):
         if after.empty or after.index[0] >= t_exit:
             r["opt"] = dict(sym=sym, note="stock trade was over before the alert - not taken")
             continue
-        entry = float(after["open"].iloc[0])
-        from .live import cap_price
+        from .live import cap_price, paper_fill
+        entry = paper_fill(float(after["open"].iloc[0]), 1)              # audit B13: spread + 1 tick on paper fills
         cap_px = cap_price(entry, lot, 0.05 * fund0)                # GOAL.md loss cap on the option, net of costs
         held = c[(c.index > after.index[0]) & (c.index <= t_exit)]
         hit = held[held["low"] <= cap_px]
@@ -434,6 +434,7 @@ def option_legs(k, nfo, rows, today, alerts):
             r["opt_cap_hit"] = True
         else:
             exit_ = float(c[c.index <= t_exit]["close"].iloc[-1])
+        exit_ = paper_fill(exit_, -1)
         invested = entry * lot
         t_in = after.index[0]
         open_legs = [x for x in open_legs if x[1] > t_in]

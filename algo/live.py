@@ -127,6 +127,15 @@ def cap_price(entry, qty, cap):
     return max(0.05, px)
 
 
+PAPER_HALF_SPREAD = 0.0025                  # audit B13: half of a 0.5% bid-ask spread, paid on every paper fill
+
+
+def paper_fill(ltp, side):
+    """Audit B13 (owner-approved 14 Dec): the paper price of an option order. side +1 buy, -1 sell: half the spread
+    plus 1 tick against us, so paper P&L is not better than a real market order."""
+    return tick(ltp * (1 + side * PAPER_HALF_SPREAD) + side * 0.05)
+
+
 def trade_cap(t):
     """The rupee loss cap fixed when trade t opened (audit B08); older trades: 5% of the reset fund per lot."""
     return t.get("cap") or MAX_LOSS_TRADE * t.get("lots", 1)
@@ -276,8 +285,9 @@ def condor(k=None):
             continue
         maxloss = (CONDOR_W * step - credit) * lot
         t = dict(day=str(today), strat="condor", index=ix, lots=1, lot=lot, legs=[
-            dict(sym=s, strike=st, type=ty, side=sd, entry=px[s]) for (st, ty, sd), s in zip(legs, syms)],
-            credit=credit, maxloss=maxloss, status="open", opened=str(now()))
+            dict(sym=s, strike=st, type=ty, side=sd, entry=paper_fill(px[s], sd), ltp=px[s])
+            for (st, ty, sd), s in zip(legs, syms)],
+            credit=sum(-sd * paper_fill(px[s], sd) for (_, _, sd), s in zip(legs, syms)), maxloss=maxloss, status="open", opened=str(now()))
         book.append(t)
         save_book(book)
         tell(f"🟢 <b>{ix} expiry condor</b> (calm day, VIX {vix:.2f} < {med:.2f})\n"
@@ -336,7 +346,7 @@ def trend(k=None, until=time(15, 15)):
         cap = round(loss_caps()[0] * n, 2)
         from .atlas.live.smc_tag import live_tag              # label only (owner order 12 Dec): no rule change
         s15, al15, s15_line = live_tag(k, INDICES[ix], today, side)
-        t = dict(day=str(today), strat="trend", index=ix, lots=n, lot=lot, sym=sym, side=side, entry=px[sym],
+        t = dict(day=str(today), strat="trend", index=ix, lots=n, lot=lot, sym=sym, side=side, entry=paper_fill(px[sym], 1), ltp=px[sym],
                  index_entry=px[QUOTE_SYM[ix]], index_stop=stop, status="open", opened=str(now()), cap=cap,
                  shadow=brake()[0], smc15=s15, smc15_aligned=al15)
         book.append(t)
@@ -352,7 +362,7 @@ def trend(k=None, until=time(15, 15)):
         q = k.ltp([QUOTE_SYM[ix] for ix in active] + [t["sym"] for t in active.values()])
         for ix in list(active):
             t, lvl = active[ix], q[QUOTE_SYM[ix]]
-            if q.get(t["sym"], 1e9) <= cap_price(t["entry"], t["lot"], trade_cap(t)):
+            if paper_fill(q.get(t["sym"], 1e9), -1) <= cap_price(t["entry"], t["lot"], trade_cap(t)):
                 exit_trend(k, t, f"loss cap ₹{trade_cap(t):,.0f}")
                 active.pop(ix)
             elif (t["side"] > 0 and lvl < t["index_stop"]) or (t["side"] < 0 and lvl > t["index_stop"]):
@@ -363,7 +373,7 @@ def trend(k=None, until=time(15, 15)):
 
 
 def exit_trend(k, t, why):
-    px = k.ltp([t["sym"]])[t["sym"]]
+    px = paper_fill(k.ltp([t["sym"]])[t["sym"]], -1)
     book = load_book()
     for b in book:
         if b["day"] == t["day"] and b["strat"] == "trend" and b["index"] == t["index"] and b["status"] == "open":
@@ -393,12 +403,12 @@ def demand(k=None):
     lvl = k.ltp([QUOTE_SYM["NIFTY"]])[QUOTE_SYM["NIFTY"]]
     for t in [x for x in book if x["strat"] == "demand" and x["status"] == "open"]:
         bars_held = int((h.index > pd.Timestamp(t["bar"])).sum())
-        cur = k.ltp([t["sym"]])[t["sym"]]
+        cur = paper_fill(k.ltp([t["sym"]])[t["sym"]], -1)
         why = f"loss cap ₹{trade_cap(t):,.0f}" if cur <= cap_price(t["entry"], t["lot"], trade_cap(t)) else \
             "stop" if lvl <= t["index_stop"] else "target" if lvl >= t["index_target"] else \
             "35 hours" if bars_held >= DEMAND_MAX_BARS else None
         if why:
-            px = k.ltp([t["sym"]])[t["sym"]]
+            px = cur
             buy, sell = t["entry"] * t["lot"], px * t["lot"]
             t.update(status="closed", exit=px, why=why, closed=str(now()),
                      pnl=round(sell - buy - O.charges(buy, sell, 2), 0))
@@ -430,7 +440,7 @@ def demand(k=None):
     n = lots_now()
     lot = lot * n
     cap = round(loss_caps()[0] * n, 2)
-    t = dict(day=str(today), strat="demand", cap=cap, index="NIFTY", lots=n, lot=lot, sym=sym, entry=px, bar=str(h.index[-1]),
+    t = dict(day=str(today), strat="demand", cap=cap, index="NIFTY", lots=n, lot=lot, sym=sym, entry=paper_fill(px, 1), ltp=px, bar=str(h.index[-1]),
              index_entry=lvl, index_stop=s_["stop"], index_target=s_["target"], status="open", opened=str(now()),
              shadow=brake()[0])
     book.append(t)
@@ -451,8 +461,9 @@ def close(k=None):
     book = load_book()
     open_c =[t for t in book if t["day"] == today and t["status"] == "open" and t["strat"] == "condor"]
     if open_c:
-        px = k.ltp([l["sym"] for t in open_c for l in t["legs"]])
+        q = k.ltp([l["sym"] for t in open_c for l in t["legs"]])
         for t in open_c:
+            px = {l["sym"]: paper_fill(q[l["sym"]], -l["side"]) for l in t["legs"]}   # close: sell wings, buy shorts
             back = sum(l["side"] * px[l["sym"]] for l in t["legs"])          # +wings, -shorts
             pts = t["credit"] + back
             buy = sum(l["entry"] for l in t["legs"] if l["side"] > 0) + sum(px[l["sym"]] for l in t["legs"] if l["side"] < 0)
