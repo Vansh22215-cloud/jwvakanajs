@@ -76,8 +76,8 @@ def test_chain_atm_delta_and_next_close_fill(data):
     hold = M.option_trade(ch, [(k, "CE", -1)], exp, day, days, s, "NSE", None)
     assert hold["settle"] and hold["exit_day"] == exp
     assert hold["xs"][0] == pytest.approx(max(0.0, s[exp] - k))
-    g, chg = hold["cost"](1.0, 1.0)
-    g2, chg2 = hold["cost"](2.0, 1.5)
+    g, chg = hold["cost"](1.0, 1.0, 50)
+    g2, chg2 = hold["cost"](2.0, 1.5, 50)
     assert g2 < g and chg2 > chg > 0
 
 
@@ -116,3 +116,23 @@ def test_studies_end_to_end(data):
         assert "Verdict" in md and "Sharpe" in md
     assert "Verdict" in M.report_h030(t30 if len(t30) else pd.DataFrame(
         columns=["run", "ix", "net", "net_stress", "exit_day", "year", "why", "side", "ctl"]), sess)
+
+
+def test_option_charges_are_on_rupee_values_not_per_unit_times_lot(data):
+    """Regression: flat Rs 20 / order brokerage must not be multiplied by the lot size."""
+    d, spot = data
+    ch = M.Chain(d["opt"]["NIFTY"], R)
+    days = M._days(spot, "NIFTY", None)
+    exp = ch.monthly[2]
+    day = M.entry_day(days, exp, 25, 45, 35)
+    S = float(spot[pd.Timestamp(day).date()])
+    k = ch.delta_pick(day, exp, S, "CE", 0.25)
+    s = {str(a): float(b) for a, b in spot.items()}
+    tr = M.option_trade(ch, [(k, "CE", -1)], exp, day, days, s, "NSE", None)
+    tr["legs"] = [(k, "CE", -1)]
+    lot = 75.0
+    p = M.priced(tr, lot)
+    e, x = tr["p0"][0] - M.slip(tr["p0"][0]), tr["xs"][0]
+    want = M.C.charges("options", x * lot, e * lot, 2, "NSE")
+    assert p["charges"] == pytest.approx(want, rel=1e-9)
+    assert p["charges"] < 20 * 2 + 0.01 * (e + x) * lot          # never Rs 20 x orders x lot

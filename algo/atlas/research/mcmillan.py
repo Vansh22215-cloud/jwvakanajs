@@ -196,25 +196,25 @@ def option_trade(ch: Chain, legs, exp, fill, days, spot: dict, exch, exit_fn=Non
     if xs is None:
         return None
 
-    def cost(m, cm):
+    def cost(m, cm, lot):
+        """-> (gross Rs, charges Rs). Charges on RUPEE values: the flat brokerage per order is not per unit."""
         g = ch_ = 0.0
         for p, x, (_, _, q) in zip(p0, xs, legs):
             n = abs(q)
             e = p + slip(p, m) if q > 0 else p - slip(p, m)
             xf = x if settle else (max(x - slip(x, m), 0.0) if q > 0 else x + slip(x, m))
-            g += q * (xf - e)
-            bv, sv = (e * n, xf * n) if q > 0 else (xf * n, e * n)
+            g += q * (xf - e) * lot
+            bv, sv = (e * n * lot, xf * n * lot) if q > 0 else (xf * n * lot, e * n * lot)
             ch_ += C.charges("options", bv, sv, 2 * n, exch) * cm
         return g, ch_
     return dict(p0=p0, xs=xs, v0=v0, exit_day=xday, why=why, settle=settle, cost=cost)
 
 
 def priced(tr, lot, exch=None) -> dict:
-    g, ch = tr["cost"](1.0, 1.0)
-    gs, chs = tr["cost"](2.0, 1.5)
+    g, ch = tr["cost"](1.0, 1.0, lot)
+    gs, chs = tr["cost"](2.0, 1.5, lot)
     xv = sum(q * x for x, (_, _, q) in zip(tr["xs"], tr["legs"])) if "legs" in tr else np.nan
-    return dict(net=g * lot - ch * lot, net_stress=gs * lot - chs * lot, mid_gross=(xv - tr["v0"]) * lot,
-                charges=ch * lot)
+    return dict(net=g - ch, net_stress=gs - chs, mid_gross=(xv - tr["v0"]) * lot, charges=ch)
 
 
 # ---------------- H029 straddle buying ----------------
