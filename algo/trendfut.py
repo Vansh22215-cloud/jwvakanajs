@@ -16,7 +16,6 @@ Variants: x in {0.3, 0.6, 0.9, 1.2}% x days {all, dte<=1 (the live option days)}
 Chosen on 2015-22 (n >= 100, by t), read once on 2023-26. Baseline: same days and time, random side, same stop
 distance (20 seeds). Rupees are per LOT (NIFTY 65, BANKNIFTY 30).
   python -m algo.trendfut   -> results/trendfut.md, results/trendfut_trades.csv"""
-import json
 from datetime import time
 
 import numpy as np
@@ -27,11 +26,8 @@ from .research import DATA, RESULTS, load
 
 THR = (0.003, 0.006, 0.009, 0.012)
 EXITS = ("live", "T2", "be", "trail")
-FUND = 31155
-try:
-    FUND = float(json.load(open(DATA.parent / "config" / "fund.json")).get("real_fund", FUND))
-except Exception:
-    pass
+from .live import real_fund  # noqa: E402  audit B15: one source (config/fund.json); the old fallback was Rs 31,155
+FUND = real_fund()
 MAX_RISK = 0.05 * FUND
 MARGIN_PCT = 0.12            # ESTIMATE of NSE SPAN + exposure for index futures (not fetched; check Kite margins)
 
