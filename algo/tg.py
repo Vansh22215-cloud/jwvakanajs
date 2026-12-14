@@ -59,19 +59,39 @@ def chat_id():
     return _crypt(enc_file=CHAT_F, decrypt=True) if CHAT_F.exists() else None
 
 
+def _post(d, tries=3):
+    """sendMessage with retry on 429 / 5xx / network errors (audit B03). A 4xx such as bad markup is not retried."""
+    r = None
+    for i in range(tries):
+        try:
+            r = api("sendMessage", **d) or {}
+        except requests.RequestException as e:
+            r = {"ok": False, "description": str(e)[:120]}
+        code = r.get("error_code")
+        if r.get("ok") or (code and code != 429 and code < 500):
+            return r
+        if i < tries - 1:
+            time.sleep(min(float((r.get("parameters") or {}).get("retry_after") or 2 * (i + 1)), 30))
+    return r
+
+
 def send(text, html=True):
     c = chat_id()
     if not (_bot() and c):
         return False
+    ok = True
     for chunk in [text[i:i + 3900] for i in range(0, len(text), 3900)] or [""]:
         d = dict(chat_id=c, text=chunk, disable_web_page_preview="true")
         if html:
             d["parse_mode"] = "HTML"
-        r = api("sendMessage", **d)
-        if html and not (r or {}).get("ok"):                      # bad markup -> send plain
+        r = _post(d)
+        if html and not r.get("ok"):                              # bad markup -> send plain
             d.pop("parse_mode")
-            api("sendMessage", **d)
-    return True
+            r = _post(d)
+        if not r.get("ok"):
+            print("telegram send FAILED:", r.get("error_code"), r.get("description"), "|", chunk[:60], flush=True)
+            ok = False
+    return ok
 
 
 def photo(path, caption=""):
