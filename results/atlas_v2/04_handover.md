@@ -35,14 +35,14 @@ Research done during the audit: **H026** (the owner's friend's flipped-level ret
 |---|---|---|
 | B04 | P1 | **FIXED 908b1599 (owner-approved 14 Dec); re-runs DONE 14 Dec, no verdict changed (H014 +1,254 -> +1,030 Rs/trade, CI > 0) - results/atlas_v2/b04/README.md.** Expiry-day IV now comes from that day's real open print (`trend_options.ANCHOR=entry`; `legacy` reproduces the registered numbers). Re-runs of H014/H019/H020/H024/H025/H026 write to results/atlas_v2/b04/ (atlas.yml modes b04-*). |
 | B11 | P2 | **FIXED 908b1599** with B04: non-expiry days use the previous close's IV. |
-| B07 | P2 | out-of-scope of the owner's pick: `next_trading_day` ignores NSE holidays (about 2-4 rule days a year). Next in line. |
+| B07 | P2 | **FIXED (owner-approved 14 Dec):** `next_trading_day` skips NSE holidays (config/nse_holidays.json, 2026). Was: `next_trading_day` ignores NSE holidays (about 2-4 rule days a year). Next in line. |
 | B08 | P2 | **FIXED a9df7c31 (owner-approved 14 Dec):** paper loss caps = 5% / 10% of the fund at the start of the day; each trade keeps its cap. |
 | B13 | P2 | **FIXED f77b44a0 (owner-approved 14 Dec):** paper option fills pay half a 0.5% spread + 1 tick each side. |
 | B09 / B10 | P2 | **FIXED 71b0f565 / d500379d (owner-approved 14 Dec, gapgo_v1 path; regression tests unchanged and passing):** unknown ban list is flagged in the alert; a corrupt alert state stops the scan with a Telegram warning. |
 | B05 | P1 suspected | **dropped after analysis:** the single `live` queue serialises the stock-file writers. Splitting it would add a duplicate-alert race, and no collision exists (the dispatchers skip during stocksloop). |
-| B14 | P2 | needs-data: stock-history survivorship exposure not measured. |
-| B15 | P3 | out-of-scope: CAPITAL / FUND duplicated in 3 files. |
-| A3 / A5 | - | out-of-scope of the pick: an end-of-run heartbeat line; abort on a calendar gap. |
+| B14 | P2 | **MEASURED 14 Dec:** coverage from X1 (cache = 54-74% of member-days 2015-24); gap-day bias in results/atlas_v2/B14_survivorship.md. |
+| B15 | P3 | **FIXED:** trendfut reads the real fund via live.real_fund (stale Rs 31,155 fallback gone); a test pins paper == competition capital. Research CAP constants stay frozen (study parameters). |
+| A3 / A5 | - | **FIXED 14 Dec:** every live.yml run ends with a heartbeat (Telegram on failure / errors); a calendar hole raises, and after the calendar ends listed non-holiday weekdays must have an EOD file. |
 | remaining `except Exception` | - | 18 broad catches left in dashboard.py, claude_trader.py, fnostocks.py (PROTECTED) and live.py fallbacks. Report / fallback paths, not risk gates. |
 
 ## 3. What to test next (ranked)
@@ -54,11 +54,12 @@ Research done during the audit: **H026** (the owner's friend's flipped-level ret
 6. **B14:** measure the share of F&O member-days with no stock bars.
 
 ## 4. What to monitor (open observability gaps)
-- **Telegram failures** are now logged ("telegram send FAILED") but only in the Actions log. There is no alert-of-the-alert. Check run logs after any quiet day.
-- **No end-of-run heartbeat (A3).** A live task that dies before its first message is silent. Today's evidence of health: stocksloop 28/28 scans.
+- **Telegram failures** are logged ("telegram send FAILED") in the Actions log; a failed or degraded live run now also sends a heartbeat warning (A3) - if Telegram itself is down, only the run log shows it.
+- **Heartbeat (A3):** every live.yml run writes 'heartbeat: <task> finished OK' to results/paper_log.md. A day without those lines = the runs did not start.
 - **Competition feed.** A corrupt book now stops the checkpoint loudly (A1). If a checkpoint errors, look at results/comp/claude/book.json first.
 - **CI.** A decrypt failure now turns CI red (B12); a red CI on a docs push means the key / secret changed.
-- **The trend rule on expiry days:** its edge evidence is under review (B04). Treat live trend alerts as unconfirmed until the re-run.
+- **The trend rule:** B04 re-run done (results/atlas_v2/b04/README.md) - evidence survives at +1,030 Rs/trade (was +1,254). Pricer expiry-day check with real quotes 22-24 Dec.
+- **Holiday list:** config/nse_holidays.json has 2026 only. Add 2027 when NSE publishes it; until then the code warns and falls back to weekends.
 
 ## 5. Bifurcation matrix after the fixes
 
