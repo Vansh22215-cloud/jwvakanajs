@@ -40,6 +40,13 @@ MAX_LOSS_TRADE = 0.05 * CAPITAL            # GOAL.md: planned loss per trade <= 
 MAX_LOSS_DAY = 0.10 * CAPITAL              # GOAL.md: no new trades once today's losses reach 10% (Rs 2,527 from 14 Dec)
 
 
+def loss_caps(day=None):
+    """Audit B08 (owner-approved 14 Dec): GOAL.md caps follow the fund at the start of `day` (default today):
+    (5% per trade, 10% per day). MAX_LOSS_TRADE / MAX_LOSS_DAY stay as the reset-day reference values."""
+    f = fund_now(before=str(day or now().date()))
+    return 0.05 * f, 0.10 * f
+
+
 def day_pnl(day=None):
     day = str(day or now().date())
     return sum(t.get("pnl", 0) for t in load_book()
@@ -120,6 +127,11 @@ def cap_price(entry, qty, cap):
     return max(0.05, px)
 
 
+def trade_cap(t):
+    """The rupee loss cap fixed when trade t opened (audit B08); older trades: 5% of the reset fund per lot."""
+    return t.get("cap") or MAX_LOSS_TRADE * t.get("lots", 1)
+
+
 def tick(x):
     return max(0.05, round(round(x / 0.05) * 0.05, 2))
 
@@ -137,9 +149,9 @@ def tag(t):
 
 def may_open():
     """Daily loss limit (GOAL.md rule 3)."""
-    p = day_pnl()
-    if p <= -MAX_LOSS_DAY:
-        tell(f"🛑 Daily loss limit reached (₹{p:+,.0f} ≤ -₹{MAX_LOSS_DAY:,.0f}) - no new trades today.")
+    p, cap_day = day_pnl(), loss_caps()[1]
+    if p <= -cap_day:
+        tell(f"🛑 Daily loss limit reached (₹{p:+,.0f} ≤ -₹{cap_day:,.0f}) - no new trades today.")
         return False
     return True
 
@@ -321,10 +333,11 @@ def trend(k=None, until=time(15, 15)):
         stop = min(vwap, float(b["low"].tail(4).min())) if side > 0 else max(vwap, float(b["high"].tail(4).max()))
         n = lots_now()
         lot = lot * n
+        cap = round(loss_caps()[0] * n, 2)
         from .atlas.live.smc_tag import live_tag              # label only (owner order 12 Dec): no rule change
         s15, al15, s15_line = live_tag(k, INDICES[ix], today, side)
         t = dict(day=str(today), strat="trend", index=ix, lots=n, lot=lot, sym=sym, side=side, entry=px[sym],
-                 index_entry=px[QUOTE_SYM[ix]], index_stop=stop, status="open", opened=str(now()),
+                 index_entry=px[QUOTE_SYM[ix]], index_stop=stop, status="open", opened=str(now()), cap=cap,
                  shadow=brake()[0], smc15=s15, smc15_aligned=al15)
         book.append(t)
         save_book(book)
@@ -332,15 +345,15 @@ def trend(k=None, until=time(15, 15)):
         tell(tag(t) + f"🚀 <b>{ix} afternoon trend {'UP' if side > 0 else 'DOWN'}</b> ({mv * 100:+.2f}% from open, "
              f"{'above' if side > 0 else 'below'} VWAP)\nBUY {sym[4:]} @ ₹{px[sym]:.1f} (₹{px[sym] * lot:,.0f}/lot)\n"
              f"Exit if {ix} {'falls below' if side > 0 else 'rises above'} {stop:,.0f}, or if the option falls to "
-             f"₹{cap_price(px[sym], lot, MAX_LOSS_TRADE * n):.1f} (paper loss cap ₹{MAX_LOSS_TRADE * n:,.0f}), else at 15:15."
+             f"₹{cap_price(px[sym], lot, cap):.1f} (paper loss cap ₹{cap:,.0f}), else at 15:15."
              + real_line(px[sym], O.LOT[ix])[0] + s15_line)
     while active and now().time() < until:
         _time.sleep(30)
         q = k.ltp([QUOTE_SYM[ix] for ix in active] + [t["sym"] for t in active.values()])
         for ix in list(active):
             t, lvl = active[ix], q[QUOTE_SYM[ix]]
-            if q.get(t["sym"], 1e9) <= cap_price(t["entry"], t["lot"], MAX_LOSS_TRADE * t.get("lots", 1)):
-                exit_trend(k, t, f"loss cap ₹{MAX_LOSS_TRADE:,.0f}")
+            if q.get(t["sym"], 1e9) <= cap_price(t["entry"], t["lot"], trade_cap(t)):
+                exit_trend(k, t, f"loss cap ₹{trade_cap(t):,.0f}")
                 active.pop(ix)
             elif (t["side"] > 0 and lvl < t["index_stop"]) or (t["side"] < 0 and lvl > t["index_stop"]):
                 exit_trend(k, t, f"stop: {ix} {lvl:,.0f}")
@@ -381,7 +394,7 @@ def demand(k=None):
     for t in [x for x in book if x["strat"] == "demand" and x["status"] == "open"]:
         bars_held = int((h.index > pd.Timestamp(t["bar"])).sum())
         cur = k.ltp([t["sym"]])[t["sym"]]
-        why = f"loss cap ₹{MAX_LOSS_TRADE * t.get('lots', 1):,.0f}" if cur <= cap_price(t["entry"], t["lot"], MAX_LOSS_TRADE * t.get("lots", 1)) else \
+        why = f"loss cap ₹{trade_cap(t):,.0f}" if cur <= cap_price(t["entry"], t["lot"], trade_cap(t)) else \
             "stop" if lvl <= t["index_stop"] else "target" if lvl >= t["index_target"] else \
             "35 hours" if bars_held >= DEMAND_MAX_BARS else None
         if why:
@@ -416,15 +429,16 @@ def demand(k=None):
     px = k.ltp([sym])[sym]
     n = lots_now()
     lot = lot * n
-    t = dict(day=str(today), strat="demand", index="NIFTY", lots=n, lot=lot, sym=sym, entry=px, bar=str(h.index[-1]),
+    cap = round(loss_caps()[0] * n, 2)
+    t = dict(day=str(today), strat="demand", cap=cap, index="NIFTY", lots=n, lot=lot, sym=sym, entry=px, bar=str(h.index[-1]),
              index_entry=lvl, index_stop=s_["stop"], index_target=s_["target"], status="open", opened=str(now()),
              shadow=brake()[0])
     book.append(t)
     save_book(book)
     tell(tag(t) + f"🟩 <b>NIFTY demand-zone reversal (60-min)</b>: dropped into demand, reversed, retested, broke higher\n"
          f"BUY {sym[4:]} @ ₹{px:.1f} (₹{px * lot:,.0f}/lot)\nExit if NIFTY &lt; {s_['stop']:,.0f} (below the zone) "
-         f"or &gt; {s_['target']:,.0f} (target 2R), or if the option falls to ₹{cap_price(px, lot, MAX_LOSS_TRADE * n):.1f} "
-         f"(paper loss cap ₹{MAX_LOSS_TRADE * n:,.0f}), else after ~5 trading days. Multi-day trade."
+         f"or &gt; {s_['target']:,.0f} (target 2R), or if the option falls to ₹{cap_price(px, lot, cap):.1f} "
+         f"(paper loss cap ₹{cap:,.0f}), else after ~5 trading days. Multi-day trade."
          + real_line(px, O.LOT["NIFTY"])[0])
 
 

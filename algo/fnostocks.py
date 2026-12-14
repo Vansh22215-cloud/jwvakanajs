@@ -274,9 +274,9 @@ def live(cache=None, k=None):
                     if alt_ltp:
                         (osym, _, olot), ltp = alt, alt_ltp
                 if ltp:
-                    from .live import MAX_LOSS_TRADE, day_pnl, MAX_LOSS_DAY, sl_order
+                    from .live import day_pnl, loss_caps, sl_order
                     inv = ltp * olot
-                    fits = inv <= free and day_pnl() > -MAX_LOSS_DAY
+                    fits = inv <= free and day_pnl() > -loss_caps()[1]
                     rec.update(opt=osym, opt_invested=round(inv), opt_fits=fits)
                     row = nfo[nfo.tradingsymbol == osym].iloc[0]
                     strike, typ = float(row.strike), row.instrument_type
@@ -314,7 +314,7 @@ def live(cache=None, k=None):
 
 def mis_alert(r, rec, day, tgt):
     """Alert block for the owner's REAL account: the stock as intraday cash (Zerodha MIS). Updates rec."""
-    from .live import real_fund, tick, day_pnl, MAX_LOSS_DAY
+    from .live import real_fund, tick, day_pnl, loss_caps
     from .mis_book import mis_size, MAX_OPEN
     rf = real_fund()
     qty, notional, margin, risk = mis_size(r.px_in, r.stop, rf)
@@ -322,7 +322,7 @@ def mis_alert(r, rec, day, tgt):
     used = sum(x.get("mis_margin", 0) for x in day.values() if x.get("mis_fits") and not x["exited"])
     why = ("position too small" if qty < 1 else f"{MAX_OPEN} MIS trades already open" if open_n >= MAX_OPEN else
            f"needs ₹{margin:,.0f} margin, ₹{rf - used:,.0f} free" if margin > rf - used else
-           "today's 10% loss limit reached" if day_pnl() <= -MAX_LOSS_DAY else "")
+           "today's 10% loss limit reached" if day_pnl() <= -loss_caps()[1] else "")
     rec.update(mis_qty=qty, mis_margin=round(margin), mis_fits=not why, mis_risk=round(risk),
                real_fits=not why, real_invested=round(margin))
     if why:
@@ -424,8 +424,8 @@ def option_legs(k, nfo, rows, today, alerts):
             r["opt"] = dict(sym=sym, note="stock trade was over before the alert - not taken")
             continue
         entry = float(after["open"].iloc[0])
-        from .live import MAX_LOSS_TRADE, cap_price
-        cap_px = cap_price(entry, lot, MAX_LOSS_TRADE)                # GOAL.md loss cap on the option, net of costs
+        from .live import cap_price
+        cap_px = cap_price(entry, lot, 0.05 * fund0)                # GOAL.md loss cap on the option, net of costs
         held = c[(c.index > after.index[0]) & (c.index <= t_exit)]
         hit = held[held["low"] <= cap_px]
         if len(hit):
