@@ -51,7 +51,11 @@ class Kite:
             if wait > 0:
                 time.sleep(wait)
             self.last = time.time()
-            r = requests.get(f"{API}{path}", headers=self.h, params=params, timeout=60)
+            try:
+                r = requests.get(f"{API}{path}", headers=self.h, params=params, timeout=60)
+            except (requests.ConnectionError, requests.Timeout):   # transient: retry (audit B01)
+                time.sleep(2 * (attempt + 1))
+                continue
             if r.status_code == 429 or r.status_code >= 500:
                 time.sleep(2 * (attempt + 1))
                 continue
