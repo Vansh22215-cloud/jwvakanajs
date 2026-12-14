@@ -23,3 +23,10 @@ Gap day = |open / previous close - 1| >= 0.8%; continuation = sign(gap) x (close
 **Reading rule (fixed before the run):** if the CI includes 0, the cache shows no measurable survivorship bias on the gap-and-go direction. If the CI is entirely below 0, dropped stocks continue less, so cache-only gap backtests are flattered by about |difference| x missing share per trade. Above 0: the bias goes the other way (the cache is conservative).
 
 Limits: daily open-to-close only (no 09:15-10:15 hold / consolidation / volume filters, no 2R exit); futures, not cash; a symbol renamed later counts as 'missing'.
+
+## Reading (added after the run; the rule above was fixed before it)
+- **Measurable bias, small.** The CI is entirely below 0: stocks that later left F&O continued their gap about 0.10 pp less (open to close) than today's members.
+- **Size of the flattering:** about 0.098 pp x 35% missing = **~0.03 pp per gap trade** across 2015-26. That is less than 0.03 pp in 2026 (only 5% missing) and about 0.04 pp in 2019-25.
+- The live gap & go book's own figures (e.g. "+0.13% a trade" in 2026) should be read as about 0.03 pp lower for older years. That does not erase them, but it narrows them.
+- This is a daily proxy: gapgo_v1's intraday filters (hold, consolidation, volume, 2R exit) select differently, so the true effect on gapgo_v1 can be smaller or larger. Kite keeps no intraday history for delisted names, so this proxy is the best available measure.
+- **No rule change follows.** gapgo_v1 is protected, and this is information for the 20-session and monthly reviews.
