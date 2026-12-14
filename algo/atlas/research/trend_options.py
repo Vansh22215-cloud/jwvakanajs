@@ -247,7 +247,9 @@ def report(t: pd.DataFrame, s: pd.DataFrame, gate: str) -> str:
          f"{full[0]:+,.0f} / {full[1]:+,.0f} / {full[2]:+,.0f}); halves n={n}, CI "
          + "; ".join(f"{h} {c_[0]:+,.0f}..{c_[2]:+,.0f}" for h, c_ in ci.items())
          + f"; stress (1% spread, charges x1.5): {smean:+,.0f}", "",
-         "Expiry-day trades price from the PREVIOUS day's closing IV (the expiry-day close is ~intrinsic).", "",
+         ("Expiry-day trades price from the PREVIOUS day's closing IV (the expiry-day close is ~intrinsic)." if ANCHOR == "legacy"
+          else "IV known at entry (audit B04/B11): expiry days from that day's real open print, other days from the "
+               "previous close."), "",
          "**3. What would make it wrong:** the measured repricing error on expiry/pre-expiry index minutes is larger "
          "than the per-trade edge, or the next 30 live trend signals average below 0.", "",
          f"**4. Cost drag:** charges = {100 * c / g:.0f}% of gross" if g > 0 else "**4. Cost drag:** gross <= 0",
