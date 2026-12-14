@@ -45,6 +45,11 @@ CONSOL_PCT, CONSOL_DAYS, SWING_DAYS, SMALL_DEBIT = 0.04, 10, 5, 0.0015
 CHOCH_BARS, PIVOT = 6, 2
 MIN_EXP_DAYS = 7
 DAY_END = pd.Timedelta(hours=15, minutes=30)
+ELECTIONS = set(pd.to_datetime(["2019-05-23", "2024-06-04"]).date)
+MODEL_NAMES = {"gap_model": {"expected_gap_move_pct", "breakeven_move_pct"},
+               "bias_model": {"directional_catalyst_bias"}}
+SECONDARY = {"gap_model": ("secondary_implied_move", {"gap": "implied"}),
+             "bias_model": ("secondary_trend_only", {"bias": "trend"})}
 
 
 class Untestable(Exception):
@@ -165,7 +170,8 @@ def exit_plan(s) -> dict:
 def plan(s) -> dict:
     """How the strategy can be run: as specified, as a labelled DEVIATION (unavailable clauses dropped) or not."""
     ns = set().union(*(names(parse(x)) for x in rule_exprs(s).values()))
-    undefined = ns - FEATURES
+    defined = FEATURES.union(*(v for k, v in MODEL_NAMES.items() if k in s))
+    undefined = ns - defined
     try:
         ex = exit_plan(s)
     except Untestable as e:
@@ -174,8 +180,12 @@ def plan(s) -> dict:
         return dict(status="UNTESTABLE (undefined: " + ", ".join(sorted(undefined)) + ")", runs=[])
     if ns & UNAVAILABLE:
         return dict(status="UNTESTABLE as specified (no index volume); DEVIATION run without the volume clauses",
-                    runs=[("deviation", set(ns & UNAVAILABLE))], exit=ex)
-    return dict(status="tested as specified", runs=[("as_specified", set())], exit=ex)
+                    runs=[("deviation", set(ns & UNAVAILABLE), {})], exit=ex)
+    runs = [("as_specified", set(), {})] + [(SECONDARY[k][0], set(), SECONDARY[k][1]) for k in MODEL_NAMES
+                                            if k in s and ns & MODEL_NAMES[k]]
+    st = "tested as specified" + (" (inputs defined by the config's " + ", ".join(k for k in MODEL_NAMES if k in s)
+                                  + ", H028b)" if any(k in s for k in MODEL_NAMES) else "")
+    return dict(status=st, runs=runs, exit=ex)
 
 
 def compile_rules(s, drop=()) -> dict:
@@ -252,6 +262,13 @@ class Engine:
         hi10, lo10 = d.high.shift(1).rolling(CONSOL_DAYS).max(), d.low.shift(1).rolling(CONSOL_DAYS).min()
         ok = (hi10 - lo10) / d.close.shift(1) <= CONSOL_PCT
         self.r10 = pd.DataFrame(dict(hi=hi10.values, lo=lo10.values, ok=ok.values), index=d.index.date)
+        pc = d.close.shift(1)
+        trv = pd.concat([d.high - d.low, (d.high - pc).abs(), (d.low - pc).abs()], axis=1).max(axis=1)
+        self.atr_pct = dict(zip(d.index.date, (100 * trv.rolling(14).mean() / d.close).to_numpy()))
+        self.dpos = {x: k for k, x in enumerate(d.index.date)}
+        gaps = (100 * (d.open / pc - 1)).abs()
+        self.event_gaps = {x: float(g) for x, g in zip(d.index.date, gaps.to_numpy())
+                           if x in self.events and np.isfinite(g)}
         self.h1 = bars(self.m1, 60)
         self.h1["date"] = self.h1.index.date
         self.ema1 = {}
@@ -511,12 +528,51 @@ class Engine:
         t_x = b.index[j_x] + (pd.Timedelta(minutes=1) if why.endswith("eod") else pd.Timedelta(0))
         self.book(rows, s["id"], run, legs, lot, exp, e_px, x_leg, v0, x, t_in, t_x, side, why, hedged, extra)
 
-    # ---- event (05) ----
-    def event_trade(self, s, run, rules, i, ex, rows):
+    # ---- overnight 15m family (05-07) ----
+    def gap_pct(self, i, model, opts, pr, exp, S0, t_in) -> float:
+        """expected_gap_move_pct (H028b_prereg.md). PRIMARY: same-type event gap percentile when the next session is
+        an event with enough history, else ATR multiple; SECONDARY 'implied': 0.85 x ATM straddle / S."""
+        day, nxt = self.days[i], self.days[i + 1]
+        if opts.get("gap") == "implied":
+            atm = round(S0 / self.step) * self.step
+            c, p = pr.price(exp, atm, "CE", S0, t_in), pr.price(exp, atm, "PE", S0, t_in)
+            return np.nan if c is None or p is None else 85.0 * (c + p) / S0
+        cat = nxt in self.events
+        if cat:
+            typ = nxt in ELECTIONS
+            prior = [g for e, g in self.event_gaps.items() if e < nxt and (e in ELECTIONS) == typ]
+            if len(prior) >= model.get("event_min_history", 5):
+                return float(np.percentile(prior, model.get("event_percentile", 75)))
+        k = model.get("atr_multiplier_catalyst", 1.5) if cat else model.get("atr_multiplier", 1.0)
+        return k * float(self.atr_pct.get(day, np.nan))
+
+    def bias(self, i, model, opts, pr, exp, S0, t_in) -> str:
+        """directional_catalyst_bias (H028b_prereg.md): trend over lookback_days and 25-delta skew; PRIMARY needs
+        both to agree, SECONDARY 'trend' uses the trend alone."""
+        n = model.get("lookback_days", 5)
+        if i < n:
+            return "NEUTRAL"
+        ret = 100 * (S0 / float(self.daily.close.iloc[self.dpos[self.days[i - n]]]) - 1)
+        th = model.get("min_return_pct_threshold", 1.0)
+        tr = "BULLISH" if ret >= th else "BEARISH" if ret <= -th else "NEUTRAL"
+        if opts.get("bias") == "trend" or model.get("method") == "trend":
+            return tr
+        dl = model.get("skew_delta", 0.25)
+        c, p = self.pick(pr, exp, S0, t_in, "CE", dl), self.pick(pr, exp, S0, t_in, "PE", dl)
+        if c is None or p is None:
+            return "NEUTRAL"
+        sk, st = 100 * (c[1] - p[1]), model.get("skew_threshold_vol_pts", 1.5)
+        sw = "BULLISH" if sk > st else "BEARISH" if sk < -st else "NEUTRAL"
+        return tr if tr == sw else "NEUTRAL"
+
+    def event_trade(self, s, run, rules, i, ex, rows, opts=None):
+        opts = opts or {}
         day, nxt = self.days[i], self.days[i + 1]
         ivp = self.ivp_of(day)
         env = dict(iv_percentile=ivp, india_vix_percentile=ivp, catalyst_within_24h=nxt in self.events)
-        if not eval_all(rules["condition"][0], env, 1)[0]:
+        vec, lazy = rules["condition"]
+        allc = vec + lazy
+        if not eval_all([c for c in allc if names(c) <= set(env)], env, 1)[0]:     # cheap clauses first
             return
         got, got2 = self.P.get(day), self.P.get(nxt)
         if got is None or got2 is None:
@@ -530,25 +586,55 @@ class Engine:
         if not later:
             return
         exp = later[0]
-        built = self.build(pr, exp, s["legs"], 1, S0, t_in, ivp, single_buy_filter=False)
+        need = set().union(*(names(c) for c in allc))
+        var, vname = variants(s), ""
+        if "directional_catalyst_bias" in need:
+            env["directional_catalyst_bias"] = self.bias(i, s.get("bias_model", {}), opts, pr, exp, S0, t_in)
+            if not eval_all([c for c in allc if names(c) <= set(env)], env, 1)[0]:
+                return
+        if len(var) > 1:
+            ks = [k for k in var if env.get("directional_catalyst_bias", "") in k]
+            if not ks:
+                return
+            vname = ks[0]
+        built = self.build(pr, exp, var[vname], 1, S0, t_in, ivp, single_buy_filter=False)
         if built is None:
             return
         legs, lot, _ = built
         e_px = self.px(legs, S0, t_in, exp, pr.r)
         v0 = sum(L[2] * p for L, p in zip(legs, e_px))
-        pr2, _, d2 = got2
-        legs2 = [(K, ty, q, pr2.iv(exp, K, ty) or v) for K, ty, q, v in legs]    # the event day's own anchor
-        hold = ex.get("max_hold_post_event_minutes", 15)
-        t_x = pd.Timestamp(nxt) + pd.Timedelta(hours=9, minutes=15 + hold)
-        b = d2[d2.index < t_x]
-        if b.empty:
+        if v0 <= 0:
             return
-        S_x = float(b.close.iloc[-1])
-        x_px = self.px(legs2, S_x, t_x, exp, pr2.r)
-        x = sum(L[2] * p for L, p in zip(legs2, x_px))
-        why = ("stop" if x <= (1 - ex.get("stop_loss_prem", 1)) * v0 else
-               "target" if x >= (1 + ex.get("take_profit_prem", np.inf)) * v0 else "post_event")
-        self.book(rows, s["id"], run, legs, lot, exp, e_px, x_px, v0, x, t_in, t_x, 0, why, False)
+        if need & {"expected_gap_move_pct", "breakeven_move_pct"}:
+            gm = s.get("gap_model", {})
+            kc = [L[0] for L in legs if L[1] == "CE"]
+            kp = [L[0] for L in legs if L[1] == "PE"]
+            if not kc or not kp:
+                return
+            be = 100 * ((kc[0] + v0) - (kp[0] - v0)) / (2 * S0)
+            env.update(breakeven_move_pct=be * (1 + gm.get("min_edge_buffer_pct", 0.0) / 100),
+                       expected_gap_move_pct=self.gap_pct(i, gm, opts, pr, exp, S0, t_in))
+        if not eval_all(allc, env, 1)[0]:
+            return
+        pr2, _, d2 = got2
+        legs2 = [(K, ty, q, pr2.iv(exp, K, ty) or v) for K, ty, q, v in legs]    # the next session's own anchor
+        hold = ex.get("max_hold_post_event_minutes")
+        dead = pd.Timestamp(nxt) + (pd.Timedelta(hours=9, minutes=15 + hold) if hold else DAY_END)
+        b15 = bars(d2, 15)
+        b15 = b15[b15["end"] <= dead]
+        if b15.empty:
+            return
+        lo_, hi_ = (1 - ex.get("stop_loss_prem", 1)) * v0, (1 + ex.get("take_profit_prem", np.inf)) * v0
+        for S_x, t_x in zip(b15.close.to_numpy(float), b15["end"]):
+            x_px = self.px(legs2, S_x, t_x, exp, pr2.r)
+            x = sum(L[2] * p for L, p in zip(legs2, x_px))
+            why = "stop" if x <= lo_ else "target" if x >= hi_ else None
+            if why:
+                break
+        else:
+            why = "post_event" if hold else "next_session_close"
+        self.book(rows, s["id"], run, legs, lot, exp, e_px, x_px, v0, x, t_in, t_x, 0, why, False, variant=vname)
+        rows[-1]["event_eve"] = bool(nxt in self.events)
 
     # ---- 1h swing (08-10) ----
     def swing_masks(self, s, rules):
@@ -660,8 +746,8 @@ class Engine:
         specs = []
         for s in strategies or self.cfg["strategies"]:
             p = plan(s)
-            for run, drop in p["runs"]:
-                specs.append((s, run, compile_rules(s, drop), p["exit"]))
+            for run, drop, opts in p["runs"]:
+                specs.append((s, run, compile_rules(s, drop), p["exit"], opts))
         intr = [x for x in specs if x[0]["timeframe"] in INTRADAY]
         evt = [x for x in specs if x[0]["timeframe"] in EVENT]
         for k, day in enumerate(self.days):
@@ -675,16 +761,16 @@ class Engine:
                 if got is not None:
                     pr, exps, d1 = got
                     is_exp = bool(exps) and exps[0] == str(day)
-                    for s, run, rules, ex in intr:
+                    for s, run, rules, ex, _ in intr:
                         if s.get("expiry_day_only") and not is_exp:
                             continue
                         sig = self.intraday_signal(s, rules, day, b5, is_exp)
                         if sig is not None:
                             self.intraday_trade(s, run, sig, pr, exps, d1, ex, rows)
             if k + 1 < len(self.days):
-                for s, run, rules, ex in evt:
-                    self.event_trade(s, run, rules, k, ex, rows)
-        for s, run, rules, ex in specs:
+                for s, run, rules, ex, opts in evt:
+                    self.event_trade(s, run, rules, k, ex, rows, opts)
+        for s, run, rules, ex, _ in specs:
             if s["timeframe"] in SWING:
                 self.swing_run(s, run, rules, ex, rows)
         t = pd.DataFrame(rows)
@@ -755,7 +841,7 @@ def report(t: pd.DataFrame, sessions: dict, cfg: dict) -> str:
                 tabs[col].append(f"| {lab} | {p['status']} | - | - | - | - | - | - | - | - |")
             verdicts.append(f"- **{s['id']}**: {p['status']}. No result.")
             continue
-        for run, _ in p["runs"]:
+        for run, _, _ in p["runs"]:
             g = t[(t.strat == s["id"]) & (t.run == run)] if len(t) else t
             ixs = sorted(g.ix.unique()) if len(g) else []
             sess = sorted(set().union(*(set(sessions[i]) for i in ixs))) if ixs else allsess
@@ -777,6 +863,8 @@ def report(t: pd.DataFrame, sessions: dict, cfg: dict) -> str:
             v = verdict(pooled, per)
             if run == "deviation":
                 v += " - a DEVIATION (volume clauses dropped), not the strategy as written"
+            if run.startswith("secondary"):
+                v = "secondary reading, not a verdict (" + v + ")"
             verdicts.append(f"- **{s['id']} ({run})**: {v}. {p['status']}.")
     L += ["## Comparison - REALISTIC costs (0.5% per leg per side; the verdict basis)", "", *hdr, *tabs["net_real"], "",
           "## Comparison - CONFIG costs (5 bps per leg per side, as the config specifies)", "", *hdr, *tabs["net_cfg"],

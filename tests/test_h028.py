@@ -36,6 +36,10 @@ class FakePr:
     def contract(self, exp, k, ty):
         return Row(50, k, 1.0, 1, 1.0)
 
+    def price(self, exp, k, ty, S, t):
+        tau = P.t_years(t, pd.Timestamp(f"{exp} 15:30"))
+        return float(P.price(S, float(k), tau, 0.15, self.r, 1 if ty == "CE" else -1))
+
 
 class FakePricers:
     r = 0.065
@@ -77,10 +81,13 @@ def test_rule_evaluator():
 def test_plan_statuses_and_exit_parsing():
     S = {s["id"]: s for s in H.load_config()["strategies"]}
     st = {k: H.plan(s) for k, s in S.items()}
-    assert [r for r, _ in st["STRAT_01"]["runs"]] == ["deviation"] and [r for r, _ in st["STRAT_04"]["runs"]] == [
+    assert [r for r, _, _ in st["STRAT_01"]["runs"]] == ["deviation"] and [r for r, _, _ in st["STRAT_04"]["runs"]] == [
         "deviation"]
-    assert not st["STRAT_06"]["runs"] and "expected_gap_move_pct" in st["STRAT_06"]["status"]
-    assert not st["STRAT_07"]["runs"] and "directional_catalyst_bias" in st["STRAT_07"]["status"]
+    bare = {k: {x: y for x, y in S[k].items() if x not in ("gap_model", "bias_model")} for k in ("STRAT_06", "STRAT_07")}
+    assert not H.plan(bare["STRAT_06"])["runs"] and "expected_gap_move_pct" in H.plan(bare["STRAT_06"])["status"]
+    assert not H.plan(bare["STRAT_07"])["runs"] and "directional_catalyst_bias" in H.plan(bare["STRAT_07"])["status"]
+    assert [r for r, _, _ in st["STRAT_06"]["runs"]] == ["as_specified", "secondary_implied_move"]
+    assert [r for r, _, _ in st["STRAT_07"]["runs"]] == ["as_specified", "secondary_trend_only"]
     for k in ("STRAT_02", "STRAT_03", "STRAT_05", "STRAT_08", "STRAT_09", "STRAT_10"):
         assert st[k]["runs"][0][0] == "as_specified", k
     e = {k: H.exit_plan(s) for k, s in S.items()}
@@ -140,7 +147,10 @@ def test_end_to_end_runs_and_no_lookahead():
     assert (pd.to_datetime(t.t_out) >= pd.to_datetime(t.t_in)).all()
     assert (t.net_real <= t.net_cfg + 1e-9).all()
     assert set(t[t.strat == "STRAT_01"].run) == {"deviation"}
-    assert not (t.strat.isin(["STRAT_06", "STRAT_07"])).any()
+    s6, s7 = t[t.strat == "STRAT_06"], t[t.strat == "STRAT_07"]
+    assert set(s6.run) <= {"as_specified", "secondary_implied_move"} and len(s6)
+    assert set(s7.variant) <= {"STRAP_BULLISH", "STRIP_BEARISH"}
+    assert (s7[s7.variant == "STRAP_BULLISH"].legs.str.startswith("+2CE")).all()
     # one trade per intraday strategy per day
     intr = t[t.strat.isin(["STRAT_01", "STRAT_02", "STRAT_03", "STRAT_04"])]
     assert not intr.assign(d=intr.t_in.str[:10]).duplicated(["strat", "d"]).any()
@@ -160,3 +170,23 @@ def test_report_has_all_metrics():
     md = H.report(t, {"NIFTY": t.attrs["sessions"]}, H.load_config())
     for w in ("Net PnL", "Win %", "Profit factor", "Max DD", "Sharpe", "STRAT_06", "UNTESTABLE", "REALISTIC"):
         assert w in md
+
+
+def test_gap_and_bias_models():
+    m1, m5 = minutes()
+    days = sorted(set(m1.index.date))
+    e = engine((m1, m5), events=days[100:106])
+    pr, k = FakePr(), 50
+    t = pd.Timestamp(f"{days[k]} 15:00")
+    gm = dict(atr_multiplier=1.0, atr_multiplier_catalyst=1.5, event_min_history=5, event_percentile=75)
+    assert e.gap_pct(k, gm, {}, pr, "2021-04-01", 20000.0, t) == pytest.approx(e.atr_pct[days[k]])
+    assert e.gap_pct(99, gm, {}, pr, "2021-06-03", 20000.0, t) == pytest.approx(1.5 * e.atr_pct[days[99]])
+    prior = [e.event_gaps[d] for d in days[100:105]]                 # 5 earlier same-type events -> percentile
+    assert e.gap_pct(104, gm, {}, pr, "2021-06-03", 20000.0, t) == pytest.approx(np.percentile(prior, 75))
+    imp = e.gap_pct(k, gm, {"gap": "implied"}, pr, "2021-04-01", 20000.0, t)
+    assert 0 < imp < 10
+    bm = dict(lookback_days=5, min_return_pct_threshold=1.0, skew_threshold_vol_pts=1.5)
+    c5 = float(e.daily.close.iloc[e.dpos[days[k - 5]]])
+    assert e.bias(k, bm, {"bias": "trend"}, pr, "2021-04-01", c5 * 1.02, t) == "BULLISH"
+    assert e.bias(k, bm, {"bias": "trend"}, pr, "2021-04-01", c5 * 0.98, t) == "BEARISH"
+    assert e.bias(k, bm, {}, pr, "2021-04-01", c5 * 1.02, t) == "NEUTRAL"    # flat skew disagrees -> NEUTRAL
