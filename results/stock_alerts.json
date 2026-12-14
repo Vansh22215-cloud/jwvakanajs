@@ -406,5 +406,28 @@
    "mis_risk": 482
   }
  },
- "2026-12-14": {}
+ "2026-12-14": {
+  "SUNPHARMA": {
+   "strat": "gap & go",
+   "side": 1,
+   "px_in": 1980.0,
+   "stop": 1960.0,
+   "t_in": "2026-12-14 10:15:00",
+   "exited": false,
+   "alerted": "2026-12-14 10:20:20.000243",
+   "alert_timestamp": "2026-12-14 10:20:20.000243",
+   "lag_seconds": 20,
+   "price_at_alert": 1980.0,
+   "execution_status": "ON_TIME",
+   "opt": "SUNPHARMA26DEC1960CE",
+   "opt_invested": 18988,
+   "opt_fits": true,
+   "real_fits": true,
+   "real_invested": 3960,
+   "mis_qty": 10,
+   "mis_margin": 3960,
+   "mis_fits": true,
+   "mis_risk": 233
+  }
+ }
 }
