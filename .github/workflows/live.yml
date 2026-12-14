@@ -63,6 +63,7 @@ jobs:
         if: steps.c.outputs.cache-matched-key != ''
         run: python3 tools/gitcrypt.py setup
       - name: Run ${{ steps.t.outputs.task }}
+        id: run
         if: steps.c.outputs.cache-matched-key != ''
         env:
           KITE_API_KEY: ${{ secrets.KITE_API_KEY }}
@@ -72,6 +73,8 @@ jobs:
         run: |
           export KITE_ACCESS_TOKEN="$(openssl enc -d -aes-256-cbc -pbkdf2 -in .kite/token.enc -pass env:KITE_API_SECRET)"
           echo "::add-mask::$KITE_ACCESS_TOKEN"
+          set -o pipefail
+          {                               # output also goes to task.log for the end-of-run heartbeat (audit A3)
           case "${{ steps.t.outputs.task }}" in
             closecap) python -m algo.live close; python -m algo.fnostocks paper || echo 'stock book failed'
                       python -m algo.dashboard || echo 'dashboard failed'; python -m algo.live capture
@@ -88,6 +91,16 @@ jobs:
             stocks-*) T="${{ steps.t.outputs.task }}"; D="${T#stocks-}"; [[ "$D" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] && python -m algo.fnostocks paper "$D" ;;
             *) python -m algo.live "${{ steps.t.outputs.task }}" ;;
           esac
+          } 2>&1 | tee task.log
+      - name: End-of-run heartbeat (audit A3)
+        if: always() && steps.c.outputs.cache-matched-key != ''
+        env:
+          KITE_API_SECRET: ${{ secrets.KITE_API_SECRET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -m algo.heartbeat "${{ steps.t.outputs.task }}" "${{ steps.run.outcome }}" task.log \
+            "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" || echo "heartbeat failed"
       - name: Save results
         if: always() && steps.c.outputs.cache-matched-key != ''
         run: |
