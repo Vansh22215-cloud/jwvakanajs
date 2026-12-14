@@ -450,6 +450,28 @@
    "mis_margin": 4195,
    "mis_fits": true,
    "mis_risk": 302
+  },
+  "NBCC": {
+   "strat": "gap & go",
+   "side": 1,
+   "px_in": 75.65,
+   "stop": 74.8,
+   "t_in": "2026-12-14 10:25:00",
+   "exited": false,
+   "alerted": "2026-12-14 10:30:20.000169",
+   "alert_timestamp": "2026-12-14 10:30:20.000169",
+   "lag_seconds": 20,
+   "price_at_alert": 75.65,
+   "execution_status": "ON_TIME",
+   "opt": "NBCC26DEC76CE",
+   "opt_invested": 14300,
+   "opt_fits": false,
+   "real_fits": true,
+   "real_invested": 4206,
+   "mis_qty": 278,
+   "mis_margin": 4206,
+   "mis_fits": true,
+   "mis_risk": 271
   }
  }
 }

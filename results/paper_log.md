@@ -890,3 +890,16 @@ P(day high already in) 59% · P(day low already in) 19% (model, out-of-sample AU
 
 📉 Also exit if GMRAIRPORT rises above ₹94.83
 ⏰ Exit by 3:15 PM
+
+**2026-12-14 10:31** 🟢 BUY <b>NBCC</b> | Gap & Go (10:25)
+
+📈 Stock Entry: ₹75.65
+
+🏦 <b>INTRADAY (MIS): BUY 278 shares</b>
+- Position: ₹21,031 · margin ~₹4,206
+
+🛑 <b>Stop-loss (Kite SL-M, MIS):</b> SELL 278 · trigger ₹74.80
+💰 Risk: ~₹271 with costs (max 5% of your ₹25,271)
+
+📉 Also exit if NBCC falls below ₹74.80
+⏰ Exit by 3:15 PM
