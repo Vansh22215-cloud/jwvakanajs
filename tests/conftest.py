@@ -20,3 +20,15 @@ def pytest_collection_modifyitems(config, items):
         for it in items:
             if it.name in _NEEDS_DATA:
                 it.add_marker(skip)
+
+
+# Audit B04/B11: these files lock the PRE-AUDIT semi-synthetic pricing (the method behind the original H014/H015/
+# H019/H020/H025 verdicts). They run under ATLAS_ANCHOR=legacy; tests/test_audit_B04_anchor.py covers "entry".
+_LEGACY_ANCHOR = {"test_atlas_h014", "test_atlas_h015", "test_atlas_h019", "test_atlas_h020", "test_atlas_h025"}
+
+
+@pytest.fixture(autouse=True)
+def _legacy_anchor(request, monkeypatch):
+    if request.module.__name__.rsplit(".", 1)[-1] in _LEGACY_ANCHOR:
+        from algo.atlas.research import trend_options
+        monkeypatch.setattr(trend_options, "ANCHOR", "legacy")
