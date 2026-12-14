@@ -426,9 +426,11 @@ def demand(k=None):
 # ----------------------------------------------------------------------------- close + summary
 def close(k=None):
     k = k or kite()
-    book = load_book()
     today = str(now().date())
-    open_c = [t for t in book if t["day"] == today and t["status"] == "open" and t["strat"] == "condor"]
+    for t in [t for t in load_book() if t["day"] == today and t["status"] == "open" and t["strat"] == "trend"]:
+        exit_trend(k, t, "15:26 sweep: watch loop ended early")      # audit B01: never leave a trend trade open
+    book = load_book()
+    open_c =[t for t in book if t["day"] == today and t["status"] == "open" and t["strat"] == "condor"]
     if open_c:
         px = k.ltp([l["sym"] for t in open_c for l in t["legs"]])
         for t in open_c:
