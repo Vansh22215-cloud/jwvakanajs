@@ -60,3 +60,15 @@ The H028 rule, on the PRIMARY run only, REALISTIC costs, pooled:
 - n < 30 is INCONCLUSIVE.
 - PASS needs the CI lower bound > 0, both halves > 0, and every index with n >= 30 above zero.
 - Anything else is FAIL -> KILL.
+
+## Addendum (15 Dec 2026): pricing-artifact validation, written AFTER the STRAT_06 primary PASS was seen and BEFORE this check ran
+- **The concern.** The 15:00 entry is priced with the PREVIOUS session's closing IV, which is stale by a day. The
+  next-morning exit uses the entry day's closing IV. The P&L therefore includes IV changes that happened before
+  the entry, and the ATR-vs-breakeven filter may select exactly the days when IV rose intraday.
+- **VALIDATION run "validation_close_iv".**
+  - The entry decision is identical to the primary: the same stale prices, so the same filter and the same trades.
+  - But the entry and the exit are both priced with the next session's anchor: the entry day's own close IV, or the
+    open print on an expiry morning. That IV is about 30 minutes after the 15:00 entry: the closest available
+    estimate of the price actually payable.
+- **Rule.** STRAT_06 (and STRAT_07, for information) keeps its PASS only if the validation run ALSO meets the full
+  PASS rule. If not, the primary PASS is a pricing artifact: KILL.
