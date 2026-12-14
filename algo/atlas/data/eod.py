@@ -42,14 +42,33 @@ class MissingFile(RuntimeError):
     pass
 
 
-def trading_days(cal: Path = CALENDAR) -> set | None:
-    """Trading days known from the NIFTY daily history (None when it is not available, e.g. still encrypted)."""
+class CalendarError(RuntimeError):
+    pass
+
+
+MAX_GAP_DAYS = 30          # audit A5: NSE has never been shut this long; a longer hole = missing history
+
+
+def trading_days(cal: Path = CALENDAR, max_age_days: int | None = None, today: date | None = None) -> set | None:
+    """Trading days known from the NIFTY daily history (None when it is not available, e.g. still encrypted).
+    Audit A5: raises CalendarError if the history has a hole > MAX_GAP_DAYS calendar days, or (max_age_days set) if its
+    last day is older than that - otherwise missing days would silently be read as holidays."""
     try:
         x = pd.read_parquet(cal)
     except Exception:
         return None
     idx = x.index if isinstance(x.index, pd.DatetimeIndex) else pd.to_datetime(x["date"])
-    return set(pd.DatetimeIndex(idx).date)
+    days = sorted(set(pd.DatetimeIndex(idx).date))
+    if not days:
+        raise CalendarError(f"{cal.name}: empty trading calendar")
+    gaps = [(a, b) for a, b in zip(days, days[1:]) if (b - a).days > MAX_GAP_DAYS]
+    if gaps:
+        raise CalendarError(f"{cal.name}: gap(s) > {MAX_GAP_DAYS} days: " + ", ".join(f"{a}..{b}" for a, b in gaps[:3]))
+    if max_age_days is not None:
+        age = ((today or date.today()) - days[-1]).days
+        if age > max_age_days:
+            raise CalendarError(f"{cal.name}: last trading day {days[-1]} is {age} days old (> {max_age_days})")
+    return set(days)
 UDIFF = date(2024, 7, 8)
 BSE_FROM = date(2024, 1, 1)
 KINDS = {"IDO": "OPTIDX", "STO": "OPTSTK", "IDF": "FUTIDX", "STF": "FUTSTK"}
@@ -182,10 +201,22 @@ def fetch_day(d: date, sleep=0.6, must=False) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=COLS)
 
 
+def _listed_trading_day(dd: date, today: date | None):
+    """After the calendar ends (audit A5): True = a listed trading day that must have a file; None = a listed holiday;
+    False = unknown (year not in config/nse_holidays.json, or today itself)."""
+    from ...nsecal import nse_holidays
+    hol = nse_holidays(dd.year)
+    if hol is None or dd >= (today or date.today()):
+        return False
+    return None if dd in hol else True
+
+
 def build_month(ym: str, out: Path, today: date | None = None, cal: set | None = None) -> dict:
     """Fill out.parquet with every trading day of month ym not already in it. With a calendar, only its trading days
     are fetched and each must yield an NSE file (else MissingFile and nothing is written); without one (days after the
-    calendar ends), weekdays are tried and an empty answer is taken as a holiday."""
+    calendar ends), weekdays are tried: audit A5 - if config/nse_holidays.json lists that year, every non-holiday weekday
+    before `today` must yield a file too (an empty answer is no longer read as a holiday); otherwise an empty answer is
+    taken as a holiday, as before. `today` itself is never required (the file may not be published yet)."""
     y, m = map(int, ym.split("-"))
     old = pd.read_parquet(out) if out.exists() else pd.DataFrame(columns=COLS)
     have = set(old["day"].astype(str))
@@ -203,8 +234,11 @@ def build_month(ym: str, out: Path, today: date | None = None, cal: set | None =
         known = cal is not None and dd <= cal_end
         if known and dd not in cal:
             continue                                         # holiday per the calendar
+        listed = not known and _listed_trading_day(dd, today)
+        if listed is None:
+            continue                                         # holiday per config/nse_holidays.json
         try:
-            df = fetch_day(dd, must=known)
+            df = fetch_day(dd, must=known or listed)
         except MissingFile as e:                             # keep the rest of the month; reported below
             print(f"error: {e}")
             continue
@@ -213,8 +247,9 @@ def build_month(ym: str, out: Path, today: date | None = None, cal: set | None =
     if len(allf):
         compact(allf).to_parquet(out, index=False, compression="zstd")
     days = set(allf["day"].astype(str)) if len(allf) else set()
-    missing = sorted(str(x) for x in (cal or ()) if x.year == y and x.month == m and str(x) not in days
-                     and x <= end.date() and str(x) not in KNOWN_ABSENT)
+    expect = {x for x in (cal or ()) if x.year == y and x.month == m and x <= end.date()}
+    expect |= {x for x in weekdays if (cal_end is None or x > cal_end) and _listed_trading_day(x, today)}
+    missing = sorted(str(x) for x in expect if str(x) not in days and str(x) not in KNOWN_ABSENT)
     return dict(month=ym, days=len(days), added_days=len(new), no_file_days=empty, missing_trading_days=missing,
                 rows=len(allf))
 

@@ -198,16 +198,7 @@ def nearest_expiry(inst, index, d):
     return e[0] if e else None
 
 
-HOLIDAYS_F = ROOT / "config" / "nse_holidays.json"
-
-
-def nse_holidays(year):
-    """Weekday NSE trading holidays of `year` (config/nse_holidays.json), or None if that year is not listed."""
-    try:
-        days = json.loads(HOLIDAYS_F.read_text()).get(str(year))
-    except (OSError, ValueError):
-        days = None
-    return None if days is None else {date.fromisoformat(x) for x in days}
+from .nsecal import HOLIDAYS_F, nse_holidays  # noqa: E402  (audit B07)
 
 
 def next_trading_day(d):
