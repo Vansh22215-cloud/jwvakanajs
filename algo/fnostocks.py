@@ -177,18 +177,22 @@ from .atlas.live import freshness as FR  # noqa: E402
 
 def ban_list():
     """NSE F&O ban list for today (no NEW positions allowed in these). Idea taken from
-    bhavesh0009/options-day-trader-agent. Empty set if NSE cannot be reached."""
+    bhavesh0009/options-day-trader-agent. None if the list is unknown (audit B09: a failed or blocked fetch used to
+    read as 'nothing banned')."""
     try:
         r = requests.get("https://nsearchives.nseindia.com/content/fo/fo_secban.csv", timeout=20,
                          headers={"User-Agent": "Mozilla/5.0"})
+        lines = r.text.splitlines()
+        if r.status_code != 200 or not lines or "<" in r.text[:200]:
+            return None
         out = set()
-        for line in r.text.splitlines()[1:]:
+        for line in lines[1:]:
             parts = [x.strip().upper() for x in line.split(",")]
             if len(parts) >= 2 and parts[1]:
                 out.add(parts[1])
         return out
     except Exception:
-        return set()
+        return None
 
 
 def live(cache=None, k=None):
@@ -211,17 +215,24 @@ def live(cache=None, k=None):
     frames, nifty = _frames(k, today, cutoff=t_now, cache=cache)
     try:                                   # market snapshot for Claude's own paper trader (algo/claude_trader.py)
         from .market_snap import write as snap_write
-        snap_write(frames, nifty, pd.Timestamp(t_now), ban_list())
+        snap_write(frames, nifty, pd.Timestamp(t_now), ban_list() or ())
     except Exception as e:
         print("market snapshot failed:", str(e)[:80], flush=True)
     b = signals(frames, nifty, ss.sectors(), live=True)
     b = b[b.day == today] if len(b) else b
     try:
         st = json.loads(ALERT_F.read_text())
-    except Exception:
+    except FileNotFoundError:
         st = {}
+    except (OSError, ValueError) as e:     # audit B10: an unreadable state used to mean 'nothing alerted yet' -> repeats
+        tell(f"⚠️ Stock alerts paused: {ALERT_F.name} is unreadable ({str(e)[:60]}). No new alerts until it is fixed, "
+             f"so today's alerts are not sent twice.")
+        raise RuntimeError(f"unreadable alert state {ALERT_F}") from e
     day = st.setdefault(str(today), {})
     banned = ban_list()
+    ban_note = "\n⚠️ Today's F&O ban list is unknown (NSE unreachable) - check the option is not banned." \
+        if banned is None else ""
+    banned = banned or set()
     from .mis_book import MIS_FROM
     mis_on = str(today) >= MIS_FROM
     for r in b.itertuples():
@@ -286,7 +297,7 @@ def live(cache=None, k=None):
                     rl, rfits, rinv = real_line(ltp, olot, real_used)
                     rec.update(real_fits=rfits, real_invested=round(rinv))
                     opt_line = (f"\n\n💹 <b>OPTION: {strike:g} {typ} · {exp:%d %b}</b>\n\n"
-                                f"- Entry: ₹{ltp:,.2f}\n- Qty: {olot}\n- Investment: ₹{inv:,.0f}" + rl)
+                                f"- Entry: ₹{ltp:,.2f}\n- Qty: {olot}\n- Investment: ₹{inv:,.0f}" + rl + ban_note)
             if mis_on_here:
                 opt_line = mis_alert(r, rec, day, tgt)
             if status == FR.STALE:
