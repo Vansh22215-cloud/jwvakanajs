@@ -24,6 +24,7 @@ def _rsi(c, n=14):
 
 def row(sym, df, today):
     df = df.sort_index()
+    df = df[pd.Index(df.index).date <= today]             # audit B16: nothing after `today` (rsi5m read df[-60:])
     d = pd.Index(df.index).date
     t = df[d == today]
     past = df[d < today]

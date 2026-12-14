@@ -59,8 +59,6 @@ def test_lookahead_permuting_today_after_now_does_not_change_row():
     assert base["time"] == "12:00"
 
 
-@pytest.mark.xfail(strict=True, reason="audit B16: rsi5m reads df.close[-60:] of the WHOLE frame, so bars after "
-                                       "`today` leak into it (live frames end at now: no live impact)")
 def test_lookahead_bars_after_today_must_not_change_row():
     df = _frame(days=("2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15"))
     today = date(2026, 12, 14)
