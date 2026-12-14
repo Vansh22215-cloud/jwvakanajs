@@ -222,8 +222,12 @@ def live(cache=None, k=None):
     b = b[b.day == today] if len(b) else b
     try:
         st = json.loads(ALERT_F.read_text())
-    except Exception:
+    except FileNotFoundError:
         st = {}
+    except (OSError, ValueError) as e:     # audit B10: an unreadable state used to mean 'nothing alerted yet' -> repeats
+        tell(f"⚠️ Stock alerts paused: {ALERT_F.name} is unreadable ({str(e)[:60]}). No new alerts until it is fixed, "
+             f"so today's alerts are not sent twice.")
+        raise RuntimeError(f"unreadable alert state {ALERT_F}") from e
     day = st.setdefault(str(today), {})
     banned = ban_list()
     ban_note = "\n⚠️ Today's F&O ban list is unknown (NSE unreachable) - check the option is not banned." \
