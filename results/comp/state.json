@@ -11,7 +11,7 @@
   "claude_log_bad_line": null,
   "gemini_log_intact": true,
   "gemini_log_bad_line": null,
-  "tape_snapshots": 7
+  "tape_snapshots": 10
  },
  "metrics": {
   "ATLAS": {
