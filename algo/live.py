@@ -198,11 +198,29 @@ def nearest_expiry(inst, index, d):
     return e[0] if e else None
 
 
+HOLIDAYS_F = ROOT / "config" / "nse_holidays.json"
+
+
+def nse_holidays(year):
+    """Weekday NSE trading holidays of `year` (config/nse_holidays.json), or None if that year is not listed."""
+    try:
+        days = json.loads(HOLIDAYS_F.read_text()).get(str(year))
+    except (OSError, ValueError):
+        days = None
+    return None if days is None else {date.fromisoformat(x) for x in days}
+
+
 def next_trading_day(d):
+    """Audit B07: skips weekends AND NSE holidays (a holiday-shifted expiry used to be missed live)."""
     d += timedelta(days=1)
-    while d.weekday() >= 5:
+    while True:
+        hol = nse_holidays(d.year)
+        if hol is None:
+            print(f"warning: no NSE holiday list for {d.year} in {HOLIDAYS_F.name} - weekends only", flush=True)
+            hol = set()
+        if d.weekday() < 5 and d not in hol:
+            return d
         d += timedelta(days=1)
-    return d
 
 
 def symbol(inst, index, exp, strike, typ):
