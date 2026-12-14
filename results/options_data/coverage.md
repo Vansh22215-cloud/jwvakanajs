@@ -1,10 +1,11 @@
 # Live options dataset - WEEKLY COVERAGE
 
-Sessions attempted: 5; COMPLETE: 3.
+Sessions attempted: 6; COMPLETE: 4.
 
 | Week | sessions | complete | mean minute coverage | API failures | incomplete reasons |
 |---|---|---|---|---|---|
 | 2026-W50 | 5 | 3 | 80.0% | 0 | 2026-12-07: windows 2 of 7; window 09:19 missing; 2026-12-08: window 09:19 missing |
+| 2026-W51 | 1 | 1 | 100.0% | 0 | - |
 
 ## Sessions
 
@@ -15,3 +16,4 @@ Sessions attempted: 5; COMPLETE: 3.
 | 2026-12-09 | yes | 85.7% | sideways | low | small | mid | False |
 | 2026-12-10 | yes | 100.0% | mixed | normal | small | mid | False |
 | 2026-12-11 | yes | 100.0% | trending | normal | small | mid | False |
+| 2026-12-14 | yes | 100.0% | mixed | low | small | mid | False |
