@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "daily | archive | capture | eod | quotes | liquidity | research | h014 | h013 | h015 | h016 | h018 | h018de | h018fgh | h019 | extback | h020 | h021 | h022 | h023 | h024 | h025 | h026 | b04-h014 | b04-h019 | b04-h020 | b04-h024 | b04-h025 | b04-h026"
+        description: "daily | archive | capture | eod | quotes | liquidity | research | h014 | h013 | h015 | h016 | h018 | h018de | h018fgh | h019 | extback | h020 | h021 | h022 | h023 | h024 | h025 | h026 | b04-h014 | b04-h019 | b04-h020 | b04-h024 | b04-h025 | b04-h026 | b14"
         required: true
         default: daily
       day:
@@ -50,7 +50,7 @@ jobs:
         run: |
           case "${{ github.event.schedule }}" in "0 5 * * 1-5"|"0 7 * * 1-5"|"0 9 * * 1-5") MODE=quotes ;; esac
           [ -z "$MODE" ] && MODE=daily
-          case "$MODE" in daily|archive|capture|eod|quotes|liquidity|research|h014|h013|h015|h016|h018|h018de|h018fgh|h019|extback|h020|h021|h022|h023|h024|h025|h026|b04-h014|b04-h019|b04-h020|b04-h024|b04-h025|b04-h026) ;; *) echo "bad mode"; exit 1 ;; esac
+          case "$MODE" in daily|archive|capture|eod|quotes|liquidity|research|h014|h013|h015|h016|h018|h018de|h018fgh|h019|extback|h020|h021|h022|h023|h024|h025|h026|b04-h014|b04-h019|b04-h020|b04-h024|b04-h025|b04-h026|b14) ;; *) echo "bad mode"; exit 1 ;; esac
           [ -z "$DAY" ] && DAY=$(TZ=Asia/Kolkata date +%F)
           [[ "$DAY" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "bad day"; exit 1; }
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"; echo "day=$DAY" >> "$GITHUB_OUTPUT"
@@ -147,7 +147,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/gitcrypt.py setup && timeout 120m python -m algo.atlas.research.ext_back
       - name: H021-H025 option strategy families (pre-registered)
-        if: contains('h021 h022 h023 h024 h025 h026', steps.t.outputs.mode)
+        if: contains('h021 h022 h023 h024 h025 h026 b14', steps.t.outputs.mode)
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/gitcrypt.py setup && timeout 280m python -m algo.atlas.research.${{ steps.t.outputs.mode }}
@@ -168,10 +168,10 @@ jobs:
           MODE: ${{ steps.t.outputs.mode }}
         run: python3 tools/gitcrypt.py setup && tools/b04_rerun.sh "${MODE#b04-}"
       - name: Decrypt data
-        if: steps.c.outputs.cache-matched-key != '' && !startsWith(steps.t.outputs.mode, 'b04-') && !contains('eod liquidity research h014 h013 h015 h016 h018 h018de h018fgh h019 extback h020 h021 h022 h023 h024 h025 h026', steps.t.outputs.mode)
+        if: steps.c.outputs.cache-matched-key != '' && !startsWith(steps.t.outputs.mode, 'b04-') && !contains('eod liquidity research h014 h013 h015 h016 h018 h018de h018fgh h019 extback h020 h021 h022 h023 h024 h025 h026 b14', steps.t.outputs.mode)
         run: python3 tools/gitcrypt.py setup
       - name: Archive instruments + capture options
-        if: steps.c.outputs.cache-matched-key != '' && !startsWith(steps.t.outputs.mode, 'b04-') && !contains('eod liquidity research h014 h013 h015 h016 h018 h018de h018fgh h019 extback h020 h021 h022 h023 h024 h025 h026', steps.t.outputs.mode)
+        if: steps.c.outputs.cache-matched-key != '' && !startsWith(steps.t.outputs.mode, 'b04-') && !contains('eod liquidity research h014 h013 h015 h016 h018 h018de h018fgh h019 extback h020 h021 h022 h023 h024 h025 h026 b14', steps.t.outputs.mode)
         env:
           KITE_API_KEY: ${{ secrets.KITE_API_KEY }}
           KITE_API_SECRET: ${{ secrets.KITE_API_SECRET }}
@@ -187,7 +187,7 @@ jobs:
           if [ "$MODE" != archive ]; then python -m algo.atlas.options.validate > /dev/null || echo "::warning::pricer validation failed"; fi
           echo "rc=$rc" >> "$GITHUB_ENV"
       - name: Save
-        if: always() && (steps.c.outputs.cache-matched-key != '' || startsWith(steps.t.outputs.mode, 'b04-') || contains('eod daily liquidity research h014 h013 h015 h016 h018 h018de h018fgh h019 extback h020 h021 h022 h023 h024 h025 h026', steps.t.outputs.mode))
+        if: always() && (steps.c.outputs.cache-matched-key != '' || startsWith(steps.t.outputs.mode, 'b04-') || contains('eod daily liquidity research h014 h013 h015 h016 h018 h018de h018fgh h019 extback h020 h021 h022 h023 h024 h025 h026 b14', steps.t.outputs.mode))
         run: |
           git config user.name "algo-bot"; git config user.email "algo-bot@users.noreply.github.com"
           for p in data/atlas results/atlas_v2; do [ -e "$p" ] && git add "$p"; done
