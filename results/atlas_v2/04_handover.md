@@ -33,7 +33,7 @@ Research done during the audit: **H026** (the owner's friend's flipped-level ret
 
 | Bug | Severity | Why not fixed |
 |---|---|---|
-| B04 | P1 | **FIXED 908b1599 (owner-approved 14 Dec); re-runs pending.** Expiry-day IV now comes from that day's real open print (`trend_options.ANCHOR=entry`; `legacy` reproduces the registered numbers). Re-runs of H014/H019/H020/H024/H025/H026 write to results/atlas_v2/b04/ (atlas.yml modes b04-*). |
+| B04 | P1 | **FIXED 908b1599 (owner-approved 14 Dec); re-runs DONE 14 Dec, no verdict changed (H014 +1,254 -> +1,030 Rs/trade, CI > 0) - results/atlas_v2/b04/README.md.** Expiry-day IV now comes from that day's real open print (`trend_options.ANCHOR=entry`; `legacy` reproduces the registered numbers). Re-runs of H014/H019/H020/H024/H025/H026 write to results/atlas_v2/b04/ (atlas.yml modes b04-*). |
 | B11 | P2 | **FIXED 908b1599** with B04: non-expiry days use the previous close's IV. |
 | B07 | P2 | out-of-scope of the owner's pick: `next_trading_day` ignores NSE holidays (about 2-4 rule days a year). Next in line. |
 | B08 | P2 | **FIXED a9df7c31 (owner-approved 14 Dec):** paper loss caps = 5% / 10% of the fund at the start of the day; each trade keeps its cap. |
