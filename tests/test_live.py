@@ -110,3 +110,36 @@ def test_close_sweeps_todays_orphan_open_trend_trade(tmp_path, monkeypatch):
     assert b[0]["status"] == "closed" and b[0]["exit"] == 50.0 and b[0]["pnl"] < 0
     assert b[1]["pnl"] == 5                                  # history untouched
     assert any("SELL X" in s for s in sent)                  # the owner gets an exit alert
+
+
+def test_corrupt_book_raises_instead_of_wiping_history(tmp_path, monkeypatch):
+    """Audit B02: a corrupt book must fail loudly (not read as [] and then be overwritten); a missing one is []."""
+    import pytest
+    f = tmp_path / "p.json"
+    monkeypatch.setattr(live, "PAPER_F", f)
+    assert live.load_book() == []                          # first run: no file yet
+    f.write_text('[{"day": "2026-12-01", "pnl": -300}, {"da')  # half-written file
+    with pytest.raises(ValueError):
+        live.load_book()
+    assert f.read_text().startswith('[{"day"')             # nothing overwritten
+
+
+def test_save_book_is_atomic(tmp_path, monkeypatch):
+    """Audit B02: a crash half-way through a save must leave the previous book intact."""
+    import pathlib
+    import pytest
+    f = tmp_path / "p.json"
+    monkeypatch.setattr(live, "PAPER_F", f)
+    live.save_book([dict(a=1)])
+    real = pathlib.Path.write_text
+
+    def torn(self, data, *a, **k):
+        real(self, data[:5], *a, **k)
+        raise OSError("runner killed mid-write")
+
+    monkeypatch.setattr(pathlib.Path, "write_text", torn)
+    with pytest.raises(OSError):
+        live.save_book([dict(a=2)])
+    monkeypatch.setattr(pathlib.Path, "write_text", real)
+    assert live.load_book() == [dict(a=1)]
+    assert [p.name for p in tmp_path.iterdir()] == ["p.json"]

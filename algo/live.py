@@ -192,15 +192,19 @@ def symbol(inst, index, exp, strike, typ):
 
 # ----------------------------------------------------------------------------- paper book + messages
 def load_book():
-    try:
-        return json.loads(PAPER_F.read_text())
-    except Exception:
+    if not PAPER_F.exists():
         return []
+    return json.loads(PAPER_F.read_text())        # audit B02: a corrupt book raises; never read as [] and overwritten
 
 
 def save_book(b):
     PAPER_F.parent.mkdir(exist_ok=True)
-    PAPER_F.write_text(json.dumps(b, indent=1, default=str))
+    tmp = PAPER_F.with_suffix(".tmp")
+    try:                                          # atomic: temp file + rename (audit B02)
+        tmp.write_text(json.dumps(b, indent=1, default=str))
+        os.replace(tmp, PAPER_F)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def tell(text, chat=True):
