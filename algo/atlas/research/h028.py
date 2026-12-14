@@ -183,6 +183,8 @@ def plan(s) -> dict:
                     runs=[("deviation", set(ns & UNAVAILABLE), {})], exit=ex)
     runs = [("as_specified", set(), {})] + [(SECONDARY[k][0], set(), SECONDARY[k][1]) for k in MODEL_NAMES
                                             if k in s and ns & MODEL_NAMES[k]]
+    if any(k in s for k in MODEL_NAMES):
+        runs.append(("validation_close_iv", set(), {"close_iv": True}))
     st = "tested as specified" + (" (inputs defined by the config's " + ", ".join(k for k in MODEL_NAMES if k in s)
                                   + ", H028b)" if any(k in s for k in MODEL_NAMES) else "")
     return dict(status=st, runs=runs, exit=ex)
@@ -618,6 +620,11 @@ class Engine:
             return
         pr2, _, d2 = got2
         legs2 = [(K, ty, q, pr2.iv(exp, K, ty) or v) for K, ty, q, v in legs]    # the next session's own anchor
+        if opts.get("close_iv"):                       # H028b validation: entry priced with the same (closer) IV
+            e_px = self.px(legs2, S0, t_in, exp, pr2.r)
+            v0 = sum(L[2] * p for L, p in zip(legs2, e_px))
+            if v0 <= 0:
+                return
         hold = ex.get("max_hold_post_event_minutes")
         dead = pd.Timestamp(nxt) + (pd.Timedelta(hours=9, minutes=15 + hold) if hold else DAY_END)
         b15 = bars(d2, 15)
@@ -863,6 +870,8 @@ def report(t: pd.DataFrame, sessions: dict, cfg: dict) -> str:
             v = verdict(pooled, per)
             if run == "deviation":
                 v += " - a DEVIATION (volume clauses dropped), not the strategy as written"
+            if run.startswith("validation"):
+                v = "VALIDATION (" + v + "): the primary PASS stands only if this also passes"
             if run.startswith("secondary"):
                 v = "secondary reading, not a verdict (" + v + ")"
             verdicts.append(f"- **{s['id']} ({run})**: {v}. {p['status']}.")
@@ -886,8 +895,10 @@ def report(t: pd.DataFrame, sessions: dict, cfg: dict) -> str:
     return "\n".join(L)
 
 
-def main():
+def main(only=None, name="H028"):
     cfg = load_config()
+    if only:
+        cfg = dict(cfg, strategies=[s for s in cfg["strategies"] if s["id"] in only])
     parts, sessions = [], {}
     ivp, ev = _ivp_map(), _events()
     for ix in cfg["universe"]:
@@ -901,9 +912,9 @@ def main():
         parts.append(t)
     t = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
     RESULTS.mkdir(parents=True, exist_ok=True)
-    t.to_csv(RESULTS / "H028_trades.csv.gz", index=False)
+    t.to_csv(RESULTS / f"{name}_trades.csv.gz", index=False)
     md = report(t, sessions, cfg)
-    (RESULTS / "H028.md").write_text(md + "\n")
+    (RESULTS / f"{name}.md").write_text(md + "\n")
     print(md)
 
 

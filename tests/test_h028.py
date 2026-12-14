@@ -86,8 +86,8 @@ def test_plan_statuses_and_exit_parsing():
     bare = {k: {x: y for x, y in S[k].items() if x not in ("gap_model", "bias_model")} for k in ("STRAT_06", "STRAT_07")}
     assert not H.plan(bare["STRAT_06"])["runs"] and "expected_gap_move_pct" in H.plan(bare["STRAT_06"])["status"]
     assert not H.plan(bare["STRAT_07"])["runs"] and "directional_catalyst_bias" in H.plan(bare["STRAT_07"])["status"]
-    assert [r for r, _, _ in st["STRAT_06"]["runs"]] == ["as_specified", "secondary_implied_move"]
-    assert [r for r, _, _ in st["STRAT_07"]["runs"]] == ["as_specified", "secondary_trend_only"]
+    assert [r for r, _, _ in st["STRAT_06"]["runs"]] == ["as_specified", "secondary_implied_move", "validation_close_iv"]
+    assert [r for r, _, _ in st["STRAT_07"]["runs"]] == ["as_specified", "secondary_trend_only", "validation_close_iv"]
     for k in ("STRAT_02", "STRAT_03", "STRAT_05", "STRAT_08", "STRAT_09", "STRAT_10"):
         assert st[k]["runs"][0][0] == "as_specified", k
     e = {k: H.exit_plan(s) for k, s in S.items()}
@@ -148,8 +148,11 @@ def test_end_to_end_runs_and_no_lookahead():
     assert (t.net_real <= t.net_cfg + 1e-9).all()
     assert set(t[t.strat == "STRAT_01"].run) == {"deviation"}
     s6, s7 = t[t.strat == "STRAT_06"], t[t.strat == "STRAT_07"]
-    assert set(s6.run) <= {"as_specified", "secondary_implied_move"} and len(s6)
+    assert set(s6.run) <= {"as_specified", "secondary_implied_move", "validation_close_iv"} and len(s6)
     assert set(s7.variant) <= {"STRAP_BULLISH", "STRIP_BEARISH"}
+    for g in (s6, s7):                       # validation = the same decisions, only the pricing differs
+        a = set(g[g.run == "as_specified"].t_in)
+        assert set(g[g.run == "validation_close_iv"].t_in) <= a
     assert (s7[s7.variant == "STRAP_BULLISH"].legs.str.startswith("+2CE")).all()
     # one trade per intraday strategy per day
     intr = t[t.strat.isin(["STRAT_01", "STRAT_02", "STRAT_03", "STRAT_04"])]
