@@ -49,3 +49,29 @@ def test_listen_survives_a_network_error(monkeypatch):
     monkeypatch.setattr(tg, "try_login", flaky)
     monkeypatch.setattr(tg.time, "sleep", lambda s: None)
     assert tg.listen(minutes=1) is True and len(calls) == 2
+
+
+def test_send_retries_refusals_and_reports_failure(monkeypatch, capsys):
+    """Audit B03: a refused alert (429 / 5xx / network error) is retried; a lost one returns False and is logged."""
+    import requests
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "x")
+    monkeypatch.setattr(tg, "chat_id", lambda: "1")
+    monkeypatch.setattr(tg.time, "sleep", lambda s: None)
+    seq = [requests.ConnectionError("reset"), {"ok": False, "error_code": 429, "parameters": {"retry_after": 1}},
+           {"ok": True}]
+    calls = []
+
+    def api(method, files=None, **d):
+        calls.append(d)
+        x = seq.pop(0)
+        if isinstance(x, Exception):
+            raise x
+        return x
+
+    monkeypatch.setattr(tg, "api", api)
+    assert tg.send("🚀 trend UP") is True and len(calls) == 3 and "parse_mode" in calls[-1]
+
+    monkeypatch.setattr(tg, "api", lambda method, files=None, **d: {"ok": False, "error_code": 502,
+                                                                     "description": "Bad Gateway"})
+    assert tg.send("🔴 SELL") is False
+    assert "telegram send FAILED" in capsys.readouterr().out
