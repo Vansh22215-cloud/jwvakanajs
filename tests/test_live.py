@@ -88,3 +88,25 @@ def test_fund_reset_to_owner_amount(tmp_path, monkeypatch):
     assert live.fund_now(before="2026-12-14") == 25_271.35             # restart, old P&L not carried
     assert abs(live.fund_now() - 25_771.35) < 1e-6                     # P&L from the reset day counts
     assert live.lots_now() == 1
+
+
+def test_close_sweeps_todays_orphan_open_trend_trade(tmp_path, monkeypatch):
+    """Audit B01: if the 13:30-15:15 watch loop dies, 15:26 close() must still exit (and alert) the open trend trade."""
+    monkeypatch.setattr(live, "PAPER_F", tmp_path / "p.json")
+    monkeypatch.setattr(live, "LOG_F", tmp_path / "log.md")
+    sent = []
+    monkeypatch.setattr(live, "tell", lambda *a, **k: sent.append(k.get("text", a[0] if a else "")))
+    today = str(live.now().date())
+    live.save_book([dict(day=today, strat="trend", index="NIFTY", sym="NFO:X", lot=65, entry=100.0, status="open"),
+                    dict(day="2026-01-02", strat="trend", index="NIFTY", sym="NFO:Y", lot=65, entry=1.0,
+                         status="closed", pnl=5)])
+
+    class K:
+        def ltp(self, s):
+            return {x: 50.0 for x in s}
+
+    live.close(K())
+    b = live.load_book()
+    assert b[0]["status"] == "closed" and b[0]["exit"] == 50.0 and b[0]["pnl"] < 0
+    assert b[1]["pnl"] == 5                                  # history untouched
+    assert any("SELL X" in s for s in sent)                  # the owner gets an exit alert
