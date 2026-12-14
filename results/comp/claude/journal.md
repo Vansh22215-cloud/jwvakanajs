@@ -132,3 +132,4 @@
 - 14:49 checkpoint (snapshot 0bc33c736eb4640c): {"action":"NO_TRADE","instrument":null,"side":null}. Item 6 fails (6 fills today, cap 3; past the Friday 13:30 cutoff) and item 7 fails (tape bias mixed on both indices). Flat. Feed healthy.
 - 15:04 checkpoint (snapshot c3e82ca8fcde531e): {"action":"NO_TRADE","instrument":null,"side":null}. Item 6 fails (6 fills, cap 3; past the Friday cutoff). Tape bias is up on both indices with a flat 5m trend. Flat. Feed healthy.
 - 15:20 checkpoint (snapshot 81ff2f1394949af3): NO_TRADE. Item 6 fails: past the entry window, 6 fills today. Flat at the close. Day realised −₹543.
+- 09:20 14 Dec {"action":"NO_TRADE","snapshot_id":"ce96283d9a44e10f","instrument":null,"stop_level_key":null,"target_level_key":null} Item 2 failed: no completed 5-min candle; both gapped up and are fading below twap toward OR lows; NIFTY 26,000 CE +4.7M. A first submission was REJECTED (F3: rationale did not name the failed item).
