@@ -27,11 +27,8 @@ from .research import DATA, RESULTS, load
 
 THR = (0.003, 0.006, 0.009, 0.012)
 EXITS = ("live", "T2", "be", "trail")
-FUND = 31155
-try:
-    FUND = float(json.load(open(DATA.parent / "config" / "fund.json")).get("real_fund", FUND))
-except Exception:
-    pass
+from .live import real_fund  # noqa: E402  audit B15: one source (config/fund.json); the old fallback was Rs 31,155
+FUND = real_fund()
 MAX_RISK = 0.05 * FUND
 MARGIN_PCT = 0.12            # ESTIMATE of NSE SPAN + exposure for index futures (not fetched; check Kite margins)
 
