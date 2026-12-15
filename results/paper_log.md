@@ -1028,3 +1028,10 @@ P(day high already in) 74% · P(day low already in) 74% (model, out-of-sample AU
 <b>Decision: NO TRADE now</b> - nothing else in the engine has a tested edge after costs (results/nifty_engine.md).
 
 **2026-12-15 14:24** heartbeat: demandstocks finished OK
+
+**2026-12-15 15:38** F&O stock signals 2026-12-15, SIGNAL-PRICE figure (1 futures lot at the signal price - theoretical, not fills; realistic P&L = the MIS/option legs): 3 signal(s), Rs -5,535 today, Rs +82,680 since start (218 stocks scanned)
+S3 institutional: SHORT PATANJALI26DECFUT x1075 in 336.85 @ 11:00, stop 340.0, out 340.0 (stop) -> Rs -3,676
+S3 institutional: SHORT VMM26DECFUT x4850 in 79.85 @ 11:10, stop 80.95, out 79.52 (15:15) -> Rs +1,291
+S3 institutional: SHORT SUPREMEIND26DECFUT x175 in 2998.3 @ 12:05, stop 3013.9, out 3013.9 (stop) -> Rs -3,150
+
+**2026-12-15 15:41** heartbeat: closecap finished OK
