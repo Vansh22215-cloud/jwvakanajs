@@ -64,7 +64,8 @@ def test_no_token_keeps_public_code(repos):
 
 
 def test_bad_repo_falls_back_and_never_fails(repos):
-    env = dict(repos["env"], CORE_REPO="file:///nonexistent/repo.git")
+    env = dict(repos["env"], CORE_REPO="file:///nonexistent/repo.git", CORE_TOKEN="???>>>")   # base64 has a '/'
+
     out = sh("bash", str(CORE), "pull", cwd=repos["ws"], env=env)
     assert out.returncode == 0 and "clone failed" in out.stdout and "nonexistent" in out.stdout   # reason shown
     assert (repos["ws"] / "algo" / "x.py").read_text() == "PUBLIC = 1\n"

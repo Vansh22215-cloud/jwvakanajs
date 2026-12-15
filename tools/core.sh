@@ -28,7 +28,7 @@ pull() {
   local err
   if ! err=$(git -c "http.extraheader=AUTHORIZATION: basic $auth" clone -q --depth 1 --filter=blob:none --sparse \
         "$CORE_REPO" "$CORE_DIR" 2>&1); then
-    err=$(printf '%s' "$err" | head -3 | tr '\n' ' ' | sed "s/$auth/***/g; s/${CORE_TOKEN}/***/g")
+    err=${err//"$auth"/***}; err=${err//"$CORE_TOKEN"/***}; err=$(printf '%s' "$err" | head -3 | tr '\n' ' ')
     say "clone failed - public code ($err)"; rm -rf "$CORE_DIR"; return 0
   fi
   git -C "$CORE_DIR" config http.extraheader "AUTHORIZATION: basic $auth"
