@@ -525,7 +525,7 @@
    "px_in": 2998.3,
    "stop": 3013.9,
    "t_in": "2026-12-15 12:05:00",
-   "exited": false,
+   "exited": true,
    "alerted": "2026-12-15 12:10:20.000183",
    "alert_timestamp": "2026-12-15 12:10:20.000183",
    "lag_seconds": 20,

@@ -992,3 +992,8 @@ gap & go: LONG NBCC26DECFUT x6500 in 75.65 @ 10:25, stop 74.8, out 74.8 (stop) -
 **2026-12-15 12:33** heartbeat: stocks-2026-12-15 finished OK
 
 **2026-12-15 12:38** heartbeat: stockslive finished OK
+
+**2026-12-15 12:52** 🔴 <b>EXIT SUPREMEIND</b> - stock hit its stop (₹3,013.90)
+👉 Square off now: BUY 7 SUPREMEIND (MIS) at market
+
+**2026-12-15 12:52** heartbeat: stockslive finished OK
