@@ -72,14 +72,16 @@ save() {
   echo "$files" | (cd "$CORE_DIR" && xargs -d '\n' git add --sparse -- 2>/dev/null)
   if git -C "$CORE_DIR" diff --cached --quiet; then say "no change ($n files identical)"; return 0; fi
   git -C "$CORE_DIR" commit -qm "$msg $(TZ=Asia/Kolkata date +%H:%M)" || { say "commit failed"; return 0; }
+  local err=""
   for i in 1 2 3 4 5; do
-    if git -C "$CORE_DIR" pull --rebase -X theirs -q 2>/dev/null && git -C "$CORE_DIR" push -q 2>/dev/null; then
+    if err=$(git -C "$CORE_DIR" pull --rebase -X theirs -q 2>&1) && err=$(git -C "$CORE_DIR" push -q 2>&1); then
       say "saved $n files"; return 0
     fi
     git -C "$CORE_DIR" rebase --abort 2>/dev/null
     sleep $((RANDOM % 10 + 3))
   done
-  say "push failed"; return 0
+  err=$(printf '%s' "$err" | grep -v -i "authorization" | head -3 | tr '\n' ' ')
+  say "push failed ($err)"; return 0
 }
 
 case "${1:-}" in
