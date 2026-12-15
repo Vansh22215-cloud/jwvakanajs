@@ -25,9 +25,11 @@ pull() {
   if [ -z "${CORE_TOKEN:-}" ]; then say "no CORE_TOKEN - public code"; return 0; fi
   rm -rf "$CORE_DIR"
   local auth; auth=$(printf 'x-access-token:%s' "$CORE_TOKEN" | base64 | tr -d '\n')
-  if ! git -c "http.extraheader=AUTHORIZATION: basic $auth" clone -q --depth 1 --filter=blob:none --sparse \
-        "$CORE_REPO" "$CORE_DIR" 2>/dev/null; then
-    say "clone failed - public code"; rm -rf "$CORE_DIR"; return 0
+  local err
+  if ! err=$(git -c "http.extraheader=AUTHORIZATION: basic $auth" clone -q --depth 1 --filter=blob:none --sparse \
+        "$CORE_REPO" "$CORE_DIR" 2>&1); then
+    err=$(printf '%s' "$err" | head -3 | tr '\n' ' ' | sed "s/$auth/***/g; s/${CORE_TOKEN}/***/g")
+    say "clone failed - public code ($err)"; rm -rf "$CORE_DIR"; return 0
   fi
   git -C "$CORE_DIR" config http.extraheader "AUTHORIZATION: basic $auth"
   git -C "$CORE_DIR" config user.name "algo-bot"; git -C "$CORE_DIR" config user.email "algo-bot@users.noreply.github.com"
