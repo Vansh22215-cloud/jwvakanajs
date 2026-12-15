@@ -1080,3 +1080,5 @@ P(day high already in) 75% · P(day low already in) 46% (model, out-of-sample AU
 <b>Tested rules</b> (afternoon trend = best available, NOT independently validated: in-sample threshold, futures walk-forward 2023-26 t 2.2 on 34 trades, option prices model-based - results/trend_audit.md):
   Afternoon trend: ACTIVE DAY. Now -0.41%, needs ±1.2% and the right side of TWAP at 13:30 → watch
 <b>Decision: NO TRADE now</b> - nothing else in the engine has a tested edge after costs (results/nifty_engine.md).
+
+**2026-12-15 12:31** heartbeat: stocksloop finished OK
