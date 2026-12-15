@@ -43,6 +43,10 @@ jobs:
           echo "hm=$(TZ=Asia/Kolkata date +%H%M)" >> "$GITHUB_OUTPUT"
           echo "runner_start=$(TZ=Asia/Kolkata date +%Y-%m-%dT%H:%M:%S%:z)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
+      - name: Link private core (tools/core.sh, stage 2 shadow mode)
+        env:
+          CORE_TOKEN: ${{ secrets.CORE_TOKEN }}
+        run: bash tools/core.sh pull
       - uses: actions/cache/restore@v5
         id: c
         with:
@@ -109,6 +113,7 @@ jobs:
           git add data/options/quotes results/options_data results/market 2>/dev/null || true
           git diff --cached --quiet || git commit -qm "optsnap: ${{ steps.t.outputs.mode }} ${{ steps.t.outputs.day }} ${{ steps.t.outputs.hm }}"
           for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push -q && break; git rebase --abort 2>/dev/null || true; sleep $((RANDOM % 10 + 3)); done
+          bash tools/core.sh save "optsnap: ${{ steps.t.outputs.mode }} ${{ steps.t.outputs.day }} ${{ steps.t.outputs.hm }}"
       - uses: actions/upload-artifact@v4
         if: always() && hashFiles('raw_artifact/*') != ''
         with:

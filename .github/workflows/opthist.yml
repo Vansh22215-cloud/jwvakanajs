@@ -35,6 +35,10 @@ jobs:
       CRYPT_KEY: ${{ secrets.KITE_API_SECRET }}
     steps:
       - uses: actions/checkout@v5
+      - name: Link private core (tools/core.sh, stage 2 shadow mode)
+        env:
+          CORE_TOKEN: ${{ secrets.CORE_TOKEN }}
+        run: bash tools/core.sh pull
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -55,6 +59,6 @@ jobs:
           python -m algo.comp.opthist "$DAY" "$SYMS" "$START" "$END"
           git config user.name "algo-bot"; git config user.email "algo-bot@users.noreply.github.com"
           git add results/comp/market/opthist
-          git diff --cached --quiet && exit 0
+          git diff --cached --quiet && { bash tools/core.sh save "comp: option history $DAY"; exit 0; }
           git commit -qm "comp: option history $DAY"
-          for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push -q && exit 0; git rebase --abort 2>/dev/null || true; sleep $((RANDOM % 10 + 3)); done
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push -q && { bash tools/core.sh save "comp: option history $DAY"; exit 0; }; git rebase --abort 2>/dev/null || true; sleep $((RANDOM % 10 + 3)); done
