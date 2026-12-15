@@ -471,6 +471,8 @@ run_id,workflow,created,minutes,status
 49519817841,compfeed,2026-12-15T10:33:39Z,2,completed
 49517785780,optsnap,2026-12-15T10:22:26Z,2,completed
 49517523247,atlas,2026-12-15T10:20:59Z,6,completed
-49526793517,optsnap,2026-12-15T11:12:37Z,0,in_progress
 49526458986,optsnap,2026-12-15T11:10:42Z,2,completed
 49526448211,ci,2026-12-15T11:10:38Z,2,completed
+49527151465,optsnap,2026-12-15T11:14:39Z,0,in_progress
+49527143066,ci,2026-12-15T11:14:36Z,0,in_progress
+49526793517,optsnap,2026-12-15T11:12:37Z,2,completed
