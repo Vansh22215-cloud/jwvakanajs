@@ -402,8 +402,6 @@ run_id,workflow,created,minutes,status
 48785742801,atlas,2026-12-11T12:47:52Z,5,completed
 48785737768,ci,2026-12-11T12:47:50Z,1,completed
 48763008060,optsnap,2026-12-11T10:22:25Z,2,completed
-49517785780,optsnap,2026-12-15T10:22:26Z,0,in_progress
-49517523247,atlas,2026-12-15T10:20:59Z,0,in_progress
 49514916849,live closecap,2026-12-15T10:06:35Z,5,completed
 49511805713,optsnap,2026-12-15T09:49:31Z,3,completed
 49501578581,live demandstocks,2026-12-15T08:51:40Z,3,completed
@@ -470,3 +468,8 @@ run_id,workflow,created,minutes,status
 49265795181,atlas,2026-12-14T10:31:20Z,4,completed
 49265791526,atlas,2026-12-14T10:31:18Z,3,completed
 49265782959,ci,2026-12-14T10:31:15Z,3,completed
+49526458986,optsnap,2026-12-15T11:10:42Z,0,in_progress
+49526448211,ci,2026-12-15T11:10:38Z,0,in_progress
+49519817841,compfeed,2026-12-15T10:33:39Z,2,completed
+49517785780,optsnap,2026-12-15T10:22:26Z,2,completed
+49517523247,atlas,2026-12-15T10:20:59Z,6,completed
