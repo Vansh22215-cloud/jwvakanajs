@@ -1002,3 +1002,17 @@ gap & go: LONG NBCC26DECFUT x6500 in 75.65 @ 10:25, stop 74.8, out 74.8 (stop) -
 
 📉 Also exit if PATANJALI rises above ₹340.00 · target ₹327.40
 ⏰ Exit by 3:15 PM
+
+**2026-12-15 11:16** 🔻 SELL <b>VMM</b> | Institutional Momentum (11:10)
+
+📈 Stock Entry: ₹79.85
+
+🏦 <b>INTRADAY (MIS): SELL (short) 263 shares</b>
+- Position: ₹21,001 · margin ~₹4,200
+
+🛑 <b>Stop-loss (Kite SL-M, MIS):</b> BUY 263 · trigger ₹80.95
+💰 Risk: ~₹324 with costs (max 5% of your ₹25,271)
+🎯 Target: ₹76.55
+
+📉 Also exit if VMM rises above ₹80.95 · target ₹76.55
+⏰ Exit by 3:15 PM

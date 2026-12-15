@@ -496,6 +496,28 @@
    "mis_margin": 4177,
    "mis_fits": true,
    "mis_risk": 230
+  },
+  "VMM": {
+   "strat": "S3 institutional",
+   "side": -1,
+   "px_in": 79.85,
+   "stop": 80.95,
+   "t_in": "2026-12-15 11:10:00",
+   "exited": false,
+   "alerted": "2026-12-15 11:15:20.000197",
+   "alert_timestamp": "2026-12-15 11:15:20.000197",
+   "lag_seconds": 20,
+   "price_at_alert": 79.85,
+   "execution_status": "ON_TIME",
+   "opt": "VMM26DEC81PE",
+   "opt_invested": 14405,
+   "opt_fits": false,
+   "real_fits": true,
+   "real_invested": 4200,
+   "mis_qty": 263,
+   "mis_margin": 4200,
+   "mis_fits": true,
+   "mis_risk": 324
   }
  }
 }
