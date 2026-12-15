@@ -1,6 +1,6 @@
 # ATLAS vs Claude - ACTIVE
 
-Rules 1.6 (11 Dec 2026) · start 2026-12-14 · tape days 2026-12-14 · 376 snapshots · Claude decision log intact: True
+Rules 1.6 (11 Dec 2026) · start 2026-12-14 · tape days 2026-12-14, 2026-12-15 · 381 snapshots · Claude decision log intact: True
 
 | Metric | ATLAS | Claude |
 |---|---:|---:|
@@ -15,4 +15,4 @@ Rules 1.6 (11 Dec 2026) · start 2026-12-14 · tape days 2026-12-14 · 376 snaps
 | Profit factor |  |  |
 | Open positions | 0 | 0 |
 
-Sessions so far: 1. No winner is declared before the 20-session review (next review at 20 sessions).
+Sessions so far: 2. No winner is declared before the 20-session review (next review at 20 sessions).
