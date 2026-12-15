@@ -5,3 +5,4 @@
 - 2026-12-11: all checks passed
 - 2026-12-14: all checks passed
 - 2026-12-15: failed: Minute snapshots 09:15-15:29
+- 2026-12-15: failed: Minute snapshots 09:15-15:29
