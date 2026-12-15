@@ -518,6 +518,28 @@
    "mis_margin": 4200,
    "mis_fits": true,
    "mis_risk": 324
+  },
+  "SUPREMEIND": {
+   "strat": "S3 institutional",
+   "side": -1,
+   "px_in": 2998.3,
+   "stop": 3013.9,
+   "t_in": "2026-12-15 12:05:00",
+   "exited": false,
+   "alerted": "2026-12-15 12:10:20.000183",
+   "alert_timestamp": "2026-12-15 12:10:20.000183",
+   "lag_seconds": 20,
+   "price_at_alert": 2998.3,
+   "execution_status": "ON_TIME",
+   "opt": "SUPREMEIND26DEC3050PE",
+   "opt_invested": 16380,
+   "opt_fits": false,
+   "real_fits": true,
+   "real_invested": 4198,
+   "mis_qty": 7,
+   "mis_margin": 4198,
+   "mis_fits": true,
+   "mis_risk": 144
   }
  }
 }

@@ -1041,3 +1041,17 @@ P(day high already in) 83% · P(day low already in) 24% (model, out-of-sample AU
 <b>Tested rules</b> (afternoon trend = best available, NOT independently validated: in-sample threshold, futures walk-forward 2023-26 t 2.2 on 34 trades, option prices model-based - results/trend_audit.md):
   Afternoon trend: ACTIVE DAY. Now -0.56%, needs ±1.2% and the right side of TWAP at 13:30 → watch
 <b>Decision: NO TRADE now</b> - nothing else in the engine has a tested edge after costs (results/nifty_engine.md).
+
+**2026-12-15 12:11** 🔻 SELL <b>SUPREMEIND</b> | Institutional Momentum (12:05)
+
+📈 Stock Entry: ₹2,998.30
+
+🏦 <b>INTRADAY (MIS): SELL (short) 7 shares</b>
+- Position: ₹20,988 · margin ~₹4,198
+
+🛑 <b>Stop-loss (Kite SL-M, MIS):</b> BUY 7 · trigger ₹3,013.90
+💰 Risk: ~₹144 with costs (max 5% of your ₹25,271)
+🎯 Target: ₹2,951.50
+
+📉 Also exit if SUPREMEIND rises above ₹3,013.90 · target ₹2,951.50
+⏰ Exit by 3:15 PM
