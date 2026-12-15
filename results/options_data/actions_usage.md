@@ -6,9 +6,9 @@ PUBLIC REPOSITORY (since 7 Dec 2026): GitHub-hosted standard runners are free an
 
 **Status: OK**
 
-- Used this calendar month: **5,842** min.
+- Used this calendar month: **5,844** min.
 - Recurring live + telegram + login: 63 min per trading day (median, last 10 trading days); optsnap: 23 min per session (measured).
-- Trading days left this month: 11. Projected month end: **6,788** with optsnap, 6,535 without (339% / 327% of 2,000).
+- Trading days left this month: 11. Projected month end: **6,790** with optsnap, 6,537 without (340% / 327% of 2,000).
 - A normal full month (no research runs): 1,806 min = 90% of 2,000 (live system alone 1,323).
 
 ## This month by workflow
@@ -21,8 +21,8 @@ PUBLIC REPOSITORY (since 7 Dec 2026): GitHub-hosted standard runners are free an
 | live | 129 | 421 |
 | live stocksloop | 2 | 279 |
 | telegram | 39 | 233 |
-| ci | 83 | 186 |
-| optsnap | 55 | 149 |
+| ci | 84 | 186 |
+| optsnap | 56 | 151 |
 | live stockslive | 4 | 12 |
 | live trend | 2 | 12 |
 | live demandstocks | 4 | 12 |
@@ -32,7 +32,7 @@ PUBLIC REPOSITORY (since 7 Dec 2026): GitHub-hosted standard runners are free an
 | live stocks-2026-12-15 | 1 | 3 |
 | encrypt-data | 1 | 1 |
 
-Largest one-off research runs this month: stocks 04 Dec 19:09 UTC 1,102 min, compfeed 11 Dec 02:55 UTC 341 min, compfeed 10 Dec 03:02 UTC 341 min, compfeed 14 Dec 03:16 UTC 340 min, compfeed 08 Dec 04:28 UTC 333 min.
+Largest one-off research runs this month: stocks 04 Dec 19:09 UTC 1,102 min, compfeed 10 Dec 03:02 UTC 341 min, compfeed 11 Dec 02:55 UTC 341 min, compfeed 14 Dec 03:16 UTC 340 min, compfeed 08 Dec 04:28 UTC 333 min.
 
 ## Recurring minutes per trading day
 
@@ -47,4 +47,4 @@ Largest one-off research runs this month: stocks 04 Dec 19:09 UTC 1,102 min, com
 | 2026-12-10 | 53 | 23 | 4 | 80 |
 | 2026-12-11 | 53 | 23 | 3 | 79 |
 | 2026-12-14 | 0 | 24 | 16 | 40 |
-| 2026-12-15 | 0 | 28 | 44 | 72 |
+| 2026-12-15 | 0 | 30 | 44 | 74 |
