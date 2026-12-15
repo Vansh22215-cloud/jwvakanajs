@@ -17,5 +17,5 @@ Targets fixed before data (6 Dec 2026). Only COMPLETE sessions count. No intrada
 | VIX mid tercile | 4 | 10 | no |
 | VIX high tercile | 0 | 10 | no |
 
-**Status: INSUFFICIENT.** Completion rate so far 66.7%; at this rate the 60-session minimum is reached around 2027-04-10 (condition quotas may take longer - they depend on the market).
+**Status: INSUFFICIENT.** Completion rate so far 57.1%; at this rate the 60-session minimum is reached around 2027-05-01 (condition quotas may take longer - they depend on the market).
 
