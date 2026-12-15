@@ -31,6 +31,7 @@
   - Claude's own gate stays stricter (₹760 per trade, ₹1,260 day lockout).
   - Engine logic, fills, charges and instruments are unchanged.
   - Legacy engine tests pin the old ₹31,000 numbers they were written for.
+- 1.7 (15 Dec 2026, about 13:30 IST, during session 2, owner's decision: "Yes, raise it to 1700 for both"): **the planned loss cap per trade is ₹1,700 for both traders.** Competition engine `MAX_LOSS_TRADE` = ₹1,700 (`algo/comp/config.py`; was 5% = ₹1,264), which is also ATLAS's competition loss cap. Claude's gate `RISK_CAP` = ₹1,700 (`algo/comp/trader_b.py`; was ₹760; prompt Section 10a). Reason: at ₹760 one lot of a NIFTY/SENSEX option with a chart stop of at least 30/100 points could not fit (13:24 dry-run: ₹1,643 and ₹1,580 a lot), so no entry was possible. Unchanged: Claude's ₹1,260 day lockout, the engine's ₹2,527 day limit, fills, charges, and ATLAS's live system and Telegram alerts (`algo/live.py` still ₹1,264). Trades from 14 Dec and earlier on 15 Dec were made under the old caps. Tests: `tests/test_trader_b.py::test_owner_caps_1700_and_1260`.
 
 ## 11 Dec 2026 evening - ATLAS live fund reset (owner)
 - Owner: "There are only two systems": ATLAS (the live system) and Claude. ATLAS's live paper fund (Rs 57,297) is reset to **Rs 25,271.35** from 14 Dec, the same as Claude's competition fund.

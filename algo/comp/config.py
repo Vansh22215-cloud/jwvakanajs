@@ -26,7 +26,7 @@ TICK = 0.05
 SLIP_TICKS = 1                # one tick worse than the displayed book, on every fill (both traders)
 FILL_TRIES = 3                # an order the displayed depth cannot fill is retried on the next snapshots, then unfilled
 STALE_S = 90                  # a snapshot older than this after the decision cannot fill it (data gap -> retried / unfilled)
-MAX_LOSS_TRADE = 0.05 * CAPITAL   # planned loss at the stop incl. costs (both: ATLAS's programmed 5%-of-fund rule)
+MAX_LOSS_TRADE = 1_700.0   # 1.7 (owner, 15 Dec: "raise it to 1700 for both"): planned loss at the stop incl. costs, both traders (was 5% = ₹1,264)
 MAX_LOSS_DAY = 0.10 * CAPITAL     # no new entries once the day's realised loss reaches this (both)
 FLAT_BY = "15:20"             # intraday positions are closed at the first snapshot at/after this time
 OVERNIGHT = {"ATLAS": set(), "CLAUDE": set(), "GEMINI": set()}   # 1.1 (owner, 7 Dec): every trader intraday only - every position closed by FLAT_BY

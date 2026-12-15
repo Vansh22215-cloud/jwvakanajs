@@ -286,10 +286,14 @@ def test_stop_key_must_be_a_chart_level(mkt):
     assert not ok and any(e.startswith("K1") and "stop_level_key" in e for e in rec["errors"])
 
 
-def test_owner_caps_760_and_1260(mkt):
-    assert T.RISK_CAP == 760.0 and T.DAY_LOCKOUT == 1260.0
+def test_owner_caps_1700_and_1260(mkt):
+    # owner, 15 Dec 2026: "Yes, raise it to 1700 for both" (Claude's gate and the competition engine cap for both)
+    assert T.RISK_CAP == 1700.0 and T.DAY_LOCKOUT == 1260.0 and C.MAX_LOSS_TRADE == 1700.0
     s = snap()
-    d = enter(s, strike=26050)                          # delta ~0.4: ~₹1,100 at the chart stop > ₹760
+    d = enter(s, strike=26050)                          # delta ~0.4: ~₹1,100 at the chart stop, inside ₹1,700
     d["checklist"] = {str(i): True for i in range(1, 8)}
-    ok, rec = T.decide(d, LATER)
-    assert not ok and any(e.startswith("C8") for e in rec["errors"])
+    errs, _ = T.check(d, LATER)
+    assert not any(e[0] == "C8" for e in errs)
+    d2 = enter(s, strike=26050, lots=2)                 # ~₹2,200 > ₹1,700
+    errs2, _ = T.check(d2, LATER)
+    assert any(e[0] == "C8" for e in errs2)
