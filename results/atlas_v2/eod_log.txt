@@ -94,3 +94,6 @@
 {'month': '2026-10', 'days': 20, 'added_days': 20, 'no_file_days': ['2026-10-02', '2026-10-20'], 'rows': 422693}
 {'month': '2026-11', 'days': 19, 'added_days': 19, 'no_file_days': ['2026-11-10', '2026-11-24'], 'rows': 446796}
 {'month': '2026-12', 'days': 9, 'added_days': 9, 'no_file_days': [], 'rows': 199963}
+calendar: NIFTY daily, to 2026-12-07
+{'month': '2026-12', 'days': 10, 'added_days': 1, 'no_file_days': ['2026-12-15'], 'missing_trading_days': [], 'rows': 224878}
+incomplete months: none
