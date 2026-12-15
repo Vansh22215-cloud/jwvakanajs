@@ -26,12 +26,17 @@ pull() {
   rm -rf "$CORE_DIR"
   local auth; auth=$(printf 'x-access-token:%s' "$CORE_TOKEN" | base64 | tr -d '\n')
   local err
-  if ! err=$(git -c "http.extraheader=AUTHORIZATION: basic $auth" clone -q --depth 1 --filter=blob:none --sparse \
+  # clone from outside the workspace and reset inherited headers: actions/checkout's own GITHUB_TOKEN header
+  # (http.https://github.com/.extraheader) must not be sent instead of CORE_TOKEN
+  local H="AUTHORIZATION: basic $auth"
+  if ! err=$(cd / && git -c http.extraheader= -c "http.extraheader=$H" -c "http.https://github.com/.extraheader=" \
+        -c "http.https://github.com/.extraheader=$H" clone -q --depth 1 --filter=blob:none --sparse \
         "$CORE_REPO" "$CORE_DIR" 2>&1); then
     err=${err//"$auth"/***}; err=${err//"$CORE_TOKEN"/***}; err=$(printf '%s' "$err" | head -3 | tr '\n' ' ')
     say "clone failed - public code ($err)"; rm -rf "$CORE_DIR"; return 0
   fi
-  git -C "$CORE_DIR" config http.extraheader "AUTHORIZATION: basic $auth"
+  git -C "$CORE_DIR" config http.extraheader "$H"
+  git -C "$CORE_DIR" config "http.https://github.com/.extraheader" "$H"
   git -C "$CORE_DIR" config user.name "algo-bot"; git -C "$CORE_DIR" config user.email "algo-bot@users.noreply.github.com"
   git -C "$WS" rev-parse HEAD > "$CORE_DIR/.git/core_base"
   if [ -n "$CORE_OVERLAY" ]; then
