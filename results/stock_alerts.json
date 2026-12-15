@@ -474,5 +474,28 @@
    "mis_risk": 271
   }
  },
- "2026-12-15": {}
+ "2026-12-15": {
+  "PATANJALI": {
+   "strat": "S3 institutional",
+   "side": -1,
+   "px_in": 336.85,
+   "stop": 340.0,
+   "t_in": "2026-12-15 11:00:00",
+   "exited": false,
+   "alerted": "2026-12-15 11:05:20.000170",
+   "alert_timestamp": "2026-12-15 11:05:20.000170",
+   "lag_seconds": 20,
+   "price_at_alert": 336.85,
+   "execution_status": "ON_TIME",
+   "opt": "PATANJALI26DEC340PE",
+   "opt_invested": 16340,
+   "opt_fits": true,
+   "real_fits": true,
+   "real_invested": 4177,
+   "mis_qty": 62,
+   "mis_margin": 4177,
+   "mis_fits": true,
+   "mis_risk": 230
+  }
+ }
 }

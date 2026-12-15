@@ -988,3 +988,17 @@ P(day high already in) 93% · P(day low already in) 37% (model, out-of-sample AU
 gap & go: LONG SUNPHARMA26DECFUT x350 in 1980.0 @ 10:15, stop 1960.0, out 1983.3 (15:15) -> Rs +601
 gap & go: SHORT GMRAIRPORT26DECFUT x6975 in 93.64 @ 10:20, stop 94.83, out 92.82 (15:15) -> Rs +5,197
 gap & go: LONG NBCC26DECFUT x6500 in 75.65 @ 10:25, stop 74.8, out 74.8 (stop) -> Rs -5,918
+
+**2026-12-15 11:06** 🔻 SELL <b>PATANJALI</b> | Institutional Momentum (11:00)
+
+📈 Stock Entry: ₹336.85
+
+🏦 <b>INTRADAY (MIS): SELL (short) 62 shares</b>
+- Position: ₹20,885 · margin ~₹4,177
+
+🛑 <b>Stop-loss (Kite SL-M, MIS):</b> BUY 62 · trigger ₹340.00
+💰 Risk: ~₹230 with costs (max 5% of your ₹25,271)
+🎯 Target: ₹327.40
+
+📉 Also exit if PATANJALI rises above ₹340.00 · target ₹327.40
+⏰ Exit by 3:15 PM
