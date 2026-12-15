@@ -131,4 +131,5 @@ def test_token_never_in_url_or_output(repos):
     out = sh("bash", str(CORE), "pull", cwd=repos["ws"], env=env)
     assert "s3cr3t" not in out.stdout + out.stderr
     url = sh("git", "-C", env["CORE_DIR"], "remote", "get-url", "origin", cwd=repos["tmp"]).stdout
-    assert "s3cr3t" not in url
+    cfg = (Path(env["CORE_DIR"]) / ".git" / "config").read_text()
+    assert "s3cr3t" not in url and "extraheader" not in cfg      # one header per call, nothing stored in config
