@@ -43,7 +43,7 @@ jobs:
           echo "task=$T" >> "$GITHUB_OUTPUT"
           echo "day=$(TZ=Asia/Kolkata date +%F)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
-      - name: Link private core (tools/core.sh, stage 2 shadow mode)
+      - name: Link private core (tools/core.sh, stage 3)
         env:
           CORE_TOKEN: ${{ secrets.CORE_TOKEN }}
         run: bash tools/core.sh pull

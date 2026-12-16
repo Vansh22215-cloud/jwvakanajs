@@ -24,6 +24,11 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+      - name: Link private core (tools/core.sh, stage 3)
+        env:
+          CORE_TOKEN: ${{ secrets.CORE_TOKEN }}
+          CORE_OVERLAY: algo config   # code + config only: no need to fetch results here
+        run: bash tools/core.sh pull
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"

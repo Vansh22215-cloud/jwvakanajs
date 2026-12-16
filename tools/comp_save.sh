@@ -1,7 +1,7 @@
 #!/bin/bash
 # Commit and push the competition's tape (encrypted by the data/** filter) and readable outputs. Never fails the job.
 git config user.name "algo-bot"; git config user.email "algo-bot@users.noreply.github.com"
-for p in data/comp results/comp config/comp.json; do [ -e "$p" ] && git add "$p"; done
+for p in data/comp results/comp config/comp.json; do [ -e "$p" ] && git add "$p" 2>/dev/null; done   # results/config: private from stage 3 (core save below)
 core() { bash tools/core.sh save "comp: ${1:-update}"; }   # mirror to the private core (no-op when not linked)
 git diff --cached --quiet && { core "$@"; exit 0; }
 git commit -qm "comp: ${1:-update} $(TZ=Asia/Kolkata date +%H:%M)"

@@ -69,3 +69,23 @@ def test_cached_frames_equal_full_fetch(monkeypatch):
         assert again[s].index[-1] == pd.Timestamp("2026-12-14 10:55")   # only complete bars
     assert all(a == b == D for tok, a, b in k.calls if tok != 256265)    # only today's candles re-fetched
     pd.testing.assert_frame_equal(n1, n2)
+
+
+def test_save_also_saves_to_the_private_core(monkeypatch):
+    """Stage 3 (16 Dec 2026): results are private, so the mid-run save must reach tools/core.sh save
+    even when public git has nothing to commit."""
+    calls = []
+
+    class R:
+        def __init__(self, rc=0, out=""):
+            self.returncode, self.stdout = rc, out
+
+    def fake(cmd, **kw):
+        calls.append(cmd)
+        return R(0, "core: saved 2 files" if "core.sh" in cmd else "")
+
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setattr(L.subprocess, "run", fake)
+    L.save("stocksloop 10:30")
+    assert not any("git commit" in c for c in calls)              # nothing staged publicly
+    assert any(c.startswith("bash tools/core.sh save") and "stocksloop 10:30" in c for c in calls)

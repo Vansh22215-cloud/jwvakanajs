@@ -43,7 +43,7 @@ jobs:
           echo "hm=$(TZ=Asia/Kolkata date +%H%M)" >> "$GITHUB_OUTPUT"
           echo "runner_start=$(TZ=Asia/Kolkata date +%Y-%m-%dT%H:%M:%S%:z)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
-      - name: Link private core (tools/core.sh, stage 2 shadow mode)
+      - name: Link private core (tools/core.sh, stage 3)
         env:
           CORE_TOKEN: ${{ secrets.CORE_TOKEN }}
         run: bash tools/core.sh pull

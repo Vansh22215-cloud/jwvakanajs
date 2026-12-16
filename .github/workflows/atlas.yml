@@ -56,7 +56,7 @@ jobs:
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"; echo "day=$DAY" >> "$GITHUB_OUTPUT"
           echo "today=$(TZ=Asia/Kolkata date +%F)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
-      - name: Link private core (tools/core.sh, stage 2 shadow mode)
+      - name: Link private core (tools/core.sh, stage 3)
         env:
           CORE_TOKEN: ${{ secrets.CORE_TOKEN }}
         run: bash tools/core.sh pull
@@ -194,7 +194,7 @@ jobs:
         if: always() && (steps.c.outputs.cache-matched-key != '' || startsWith(steps.t.outputs.mode, 'b04-') || contains('eod daily liquidity research h014 h013 h015 h016 h018 h018de h018fgh h019 extback h020 h021 h022 h023 h024 h025 h026 b14 h027 h028 h028b mcmillan h033', steps.t.outputs.mode))
         run: |
           git config user.name "algo-bot"; git config user.email "algo-bot@users.noreply.github.com"
-          for p in data/atlas results/atlas_v2; do [ -e "$p" ] && git add "$p"; done
+          for p in data/atlas results/atlas_v2; do [ -e "$p" ] && { git add "$p" 2>/dev/null || true; }; done   # results/ is private (stage 3)
           git diff --cached --quiet || git commit -qm "atlas: ${{ steps.t.outputs.mode }} ${{ steps.t.outputs.day }}"
           for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push -q && break; git rebase --abort 2>/dev/null || true; sleep $((RANDOM % 10 + 3)); done
           bash tools/core.sh save "atlas: ${{ steps.t.outputs.mode }} ${{ steps.t.outputs.day }}"

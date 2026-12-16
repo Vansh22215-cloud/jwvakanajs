@@ -44,15 +44,18 @@ def save(msg):
         return
     sh = lambda c: subprocess.run(c, shell=True, capture_output=True, text=True, timeout=120)
     sh('git config user.name "algo-bot"; git config user.email "algo-bot@users.noreply.github.com"; git add results')
-    if sh("git diff --cached --quiet").returncode == 0:
-        return
-    sh(f'git commit -qm "{msg}"')
-    for i in range(5):
-        if sh("git pull --rebase -X theirs -q && git push -q").returncode == 0:
-            return
-        sh("git rebase --abort")
-        _time.sleep(3 + 3 * i)
-    print("push failed (the final Save results step retries)", flush=True)
+    if sh("git diff --cached --quiet").returncode != 0:      # public results (before stage 3); none after it
+        sh(f'git commit -qm "{msg}"')
+        for i in range(5):
+            if sh("git pull --rebase -X theirs -q && git push -q").returncode == 0:
+                break
+            sh("git rebase --abort")
+            _time.sleep(3 + 3 * i)
+        else:
+            print("push failed (the final Save results step retries)", flush=True)
+    r = sh(f'bash tools/core.sh save "{msg}"')               # stage 3: results live in the private core
+    if r.stdout.strip():
+        print(r.stdout.strip()[-300:], flush=True)
 
 
 def run(sleep=_time.sleep, clock=None, scan=None, extra=None):

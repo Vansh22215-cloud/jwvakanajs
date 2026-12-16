@@ -54,7 +54,7 @@ jobs:
           if [ "${{ steps.t.outputs.mode }}" = feed ] && [ "${{ steps.t.outputs.hm }}" -ge 1529 ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v5
         if: steps.late.outputs.skip != '1'
-      - name: Link private core (tools/core.sh, stage 2 shadow mode)
+      - name: Link private core (tools/core.sh, stage 3)
         if: steps.late.outputs.skip != '1'
         env:
           CORE_TOKEN: ${{ secrets.CORE_TOKEN }}

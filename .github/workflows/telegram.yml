@@ -64,6 +64,12 @@ jobs:
           echo "day=$(TZ=Asia/Kolkata date +%F)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
         if: steps.t.outputs.task != 'late'
+      - name: Link private core (tools/core.sh, stage 3)
+        if: steps.t.outputs.task != 'late'
+        env:
+          CORE_TOKEN: ${{ secrets.CORE_TOKEN }}
+          CORE_OVERLAY: algo config   # code + config only: no need to fetch results here
+        run: bash tools/core.sh pull
       - uses: actions/cache/restore@v5
         if: steps.t.outputs.task != 'late'
         id: c
@@ -116,3 +122,4 @@ jobs:
           git add config/tg_chat.enc 2>/dev/null || true
           git diff --cached --quiet || git commit -m "telegram: paired"
           for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push -q && break; git rebase --abort 2>/dev/null || true; sleep $((RANDOM % 10 + 3)); done
+          CORE_PATHS=config bash tools/core.sh save "telegram: paired"

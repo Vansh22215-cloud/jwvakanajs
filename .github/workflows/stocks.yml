@@ -27,6 +27,10 @@ jobs:
       - id: d
         run: echo "day=$(TZ=Asia/Kolkata date +%F)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
+      - name: Link private core (tools/core.sh, stage 3)
+        env:
+          CORE_TOKEN: ${{ secrets.CORE_TOKEN }}
+        run: bash tools/core.sh pull
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -130,4 +134,5 @@ jobs:
           git add results/ || true
           git diff --cached --quiet || git commit -m "stock setups test"
           for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push -q && break; git rebase --abort 2>/dev/null || true; sleep $((RANDOM % 10 + 3)); done
+          CORE_PATHS="results config tests" bash tools/core.sh save "stocks: ${{ github.event.inputs.step }}"
 
