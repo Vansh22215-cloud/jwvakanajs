@@ -297,3 +297,9 @@ def test_owner_caps_1700_and_1260(mkt):
     d2 = enter(s, strike=26050, lots=2)                 # ~₹2,200 > ₹1,700
     errs2, _ = T.check(d2, LATER)
     assert any(e[0] == "C8" for e in errs2)
+
+
+def test_rules_version_names_the_1700_cap():
+    # config.py: changing a constant is a versioned rule change; 1.7 (15 Dec) raised MAX_LOSS_TRADE to 1,700
+    # but RULES_VERSION still said 1.6, so every record since was stamped with the old version.
+    assert C.MAX_LOSS_TRADE == 1700.0 and C.RULES_VERSION.startswith("1.7")

@@ -2,7 +2,7 @@
 that must be reported in results/comp/CHANGES.md."""
 from pathlib import Path
 
-RULES_VERSION = "1.6 (11 Dec 2026)"
+RULES_VERSION = "1.7 (15 Dec 2026)"
 ROOT = Path(__file__).resolve().parents[2]
 TAPE = ROOT / "data" / "comp" / "tape"            # encrypted in git (data/** filter)
 OUT = ROOT / "results" / "comp"                   # readable: ledgers, state, dashboard, market summaries
