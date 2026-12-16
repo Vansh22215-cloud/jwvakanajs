@@ -1,0 +1,112 @@
+{
+ "meta": {
+  "status": "active",
+  "start": "2026-12-14",
+  "days": [
+   "2026-12-14",
+   "2026-12-15",
+   "2026-12-16"
+  ],
+  "final": true,
+  "rules_version": "1.7 (15 Dec 2026)",
+  "claude_log_intact": true,
+  "claude_log_bad_line": null,
+  "gemini_log_intact": true,
+  "gemini_log_bad_line": null,
+  "tape_snapshots": 1062
+ },
+ "metrics": {
+  "ATLAS": {
+   "trader": "ATLAS",
+   "start": 25271.35,
+   "capital_now": 25271.35,
+   "realised": 0.0,
+   "unrealised_gross": 0.0,
+   "net_pnl_realised": 0.0,
+   "return_pct": 0.0,
+   "equity_return_pct": 0.0,
+   "trades": 0,
+   "open_positions": 0,
+   "gross_pnl": 0.0,
+   "charges": 0.0,
+   "wins": 0,
+   "losses": 0,
+   "win_rate": null,
+   "charges_incl_open": 0.0,
+   "max_drawdown_pct": 0.0,
+   "max_drawdown_rs": 0.0,
+   "capital_utilisation_avg_pct": 0.0,
+   "capital_utilisation_max_pct": 0.0,
+   "share_of_snapshots_in_position_pct": 0.0
+  },
+  "CLAUDE": {
+   "trader": "CLAUDE",
+   "start": 25271.35,
+   "capital_now": 25072.12,
+   "realised": -199.23,
+   "unrealised_gross": 0.0,
+   "net_pnl_realised": -199.23,
+   "return_pct": -0.79,
+   "equity_return_pct": -0.79,
+   "trades": 3,
+   "open_positions": 0,
+   "gross_pnl": -12.0,
+   "charges": 187.23,
+   "gross_profit": 1635.49,
+   "gross_loss": -1834.72,
+   "wins": 1,
+   "losses": 2,
+   "win_rate": 33.3,
+   "avg_win": 1635.49,
+   "avg_loss": -917.36,
+   "largest_win": 1635.49,
+   "largest_loss": -1000.68,
+   "profit_factor": 0.89,
+   "avg_return_per_trade_pct": -0.263,
+   "avg_planned_loss": 1065.27,
+   "max_consecutive_wins": 1,
+   "max_consecutive_losses": 1,
+   "avg_minutes_in_trade": 14.0,
+   "by_underlying": {
+    "NIFTY": {
+     "trades": 1,
+     "net": -834.04
+    },
+    "SENSEX": {
+     "trades": 2,
+     "net": 634.81
+    }
+   },
+   "by_CE_PE": {
+    "PE": {
+     "trades": 3,
+     "net": -199.23
+    }
+   },
+   "by_expiry": {
+    "1-2 days": {
+     "trades": 2,
+     "net": 634.81
+    },
+    "3-7 days": {
+     "trades": 1,
+     "net": -834.04
+    }
+   },
+   "charges_incl_open": 187.23,
+   "max_drawdown_pct": -5.81,
+   "max_drawdown_rs": -1547.41,
+   "capital_utilisation_avg_pct": 22.9,
+   "capital_utilisation_max_pct": 36.3,
+   "share_of_snapshots_in_position_pct": 4.0
+  }
+ },
+ "open": {
+  "ATLAS": [],
+  "CLAUDE": []
+ },
+ "cash": {
+  "ATLAS": 25271.35,
+  "CLAUDE": 25072.12
+ }
+}
