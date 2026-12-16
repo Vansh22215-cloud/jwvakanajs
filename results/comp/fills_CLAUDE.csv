@@ -1,1 +1,2 @@
-
+trader,t,id,symbol,side,qty,px,charges,why
+CLAUDE,2026-12-16 12:36:02,C-20261216-01,NFO:NIFTY26D2225600PE,BUY,65,138.3,27.65,entry
