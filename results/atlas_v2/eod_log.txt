@@ -100,3 +100,6 @@ incomplete months: none
 calendar: NIFTY daily, to 2026-12-07
 {'month': '2026-12', 'days': 10, 'added_days': 0, 'no_file_days': ['2026-12-15'], 'missing_trading_days': [], 'rows': 224878}
 incomplete months: none
+calendar: NIFTY daily, to 2026-12-07
+{'month': '2026-12', 'days': 11, 'added_days': 1, 'no_file_days': ['2026-12-16'], 'missing_trading_days': [], 'rows': 250332}
+incomplete months: none
