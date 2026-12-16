@@ -542,5 +542,28 @@
    "mis_risk": 144
   }
  },
- "2026-12-16": {}
+ "2026-12-16": {
+  "MAHABANK": {
+   "strat": "gap & go",
+   "side": -1,
+   "px_in": 92.14,
+   "stop": 94.58,
+   "t_in": "2026-12-16 12:25:00",
+   "exited": false,
+   "alerted": "2026-12-16 12:30:20.000215",
+   "alert_timestamp": "2026-12-16 12:30:20.000215",
+   "lag_seconds": 20,
+   "price_at_alert": 92.14,
+   "execution_status": "ON_TIME",
+   "opt": "MAHABANK26DEC92PE",
+   "opt_invested": 23400,
+   "opt_fits": true,
+   "real_fits": true,
+   "real_invested": 4202,
+   "mis_qty": 228,
+   "mis_margin": 4202,
+   "mis_fits": true,
+   "mis_risk": 592
+  }
+ }
 }
