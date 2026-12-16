@@ -4,15 +4,16 @@
   "start": "2026-12-14",
   "days": [
    "2026-12-14",
-   "2026-12-15"
+   "2026-12-15",
+   "2026-12-16"
   ],
-  "final": true,
+  "final": false,
   "rules_version": "1.6 (11 Dec 2026)",
   "claude_log_intact": true,
   "claude_log_bad_line": null,
   "gemini_log_intact": true,
   "gemini_log_bad_line": null,
-  "tape_snapshots": 687
+  "tape_snapshots": 688
  },
  "metrics": {
   "ATLAS": {
