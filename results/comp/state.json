@@ -13,7 +13,7 @@
   "claude_log_bad_line": null,
   "gemini_log_intact": true,
   "gemini_log_bad_line": null,
-  "tape_snapshots": 997
+  "tape_snapshots": 1000
  },
  "metrics": {
   "ATLAS": {
@@ -42,12 +42,12 @@
   "CLAUDE": {
    "trader": "CLAUDE",
    "start": 25271.35,
-   "capital_now": 25852.99,
+   "capital_now": 25478.99,
    "realised": 801.45,
-   "unrealised_gross": -194.0,
+   "unrealised_gross": -568.0,
    "net_pnl_realised": 801.45,
    "return_pct": 3.17,
-   "equity_return_pct": 2.3,
+   "equity_return_pct": 0.82,
    "trades": 2,
    "open_positions": 1,
    "gross_pnl": 931.0,
@@ -94,11 +94,11 @@
     }
    },
    "charges_incl_open": 155.36,
-   "max_drawdown_pct": -3.45,
-   "max_drawdown_rs": -871.82,
-   "capital_utilisation_avg_pct": 23.1,
+   "max_drawdown_pct": -4.28,
+   "max_drawdown_rs": -1140.54,
+   "capital_utilisation_avg_pct": 22.9,
    "capital_utilisation_max_pct": 36.3,
-   "share_of_snapshots_in_position_pct": 3.9
+   "share_of_snapshots_in_position_pct": 4.2
   }
  },
  "open": {
@@ -138,8 +138,8 @@
     "thesis": "SENSEX closed 83558.57 at 14:10 below swing_low_1230 83581.01, a fresh lower low in a trend scored -10 on both indices, with spot 83526.26 still falling and far under TWAP. NIFTY confirms at 25649.6 under its 25662.75 swing low intraday, and call writers keep the 84000 / 25800 ceilings (+3.30M / +9.58M). Stop above swing_low_1250 83629.43 (old support now resistance), T1 the week low 83317.45, exits by the spec trail.",
     "invalidation": "index above 83646.63 (swing_low_1250 + buffer)",
     "sold": [],
-    "mark": 256.8,
-    "mark_t": "2026-12-16 14:24:02",
+    "mark": 238.1,
+    "mark_t": "2026-12-16 14:27:02",
     "best_bid": 261.2
    }
   ]
