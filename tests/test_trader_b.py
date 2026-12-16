@@ -303,3 +303,25 @@ def test_rules_version_names_the_1700_cap():
     # config.py: changing a constant is a versioned rule change; 1.7 (15 Dec) raised MAX_LOSS_TRADE to 1,700
     # but RULES_VERSION still said 1.6, so every record since was stamped with the old version.
     assert C.MAX_LOSS_TRADE == 1700.0 and C.RULES_VERSION.startswith("1.7")
+
+
+def test_swing_levels_are_breakout_levels(mkt):
+    # owner, 16 Dec 2026: "Yes, add swing levels as breakout levels" - a CE may break a 5-min swing high,
+    # a PE a 5-min swing low; the usual close-beyond / still-holding / <=2 candles checks apply.
+    s = snap()
+    I = s["indices"]["NIFTY"]
+    hi = sorted(k for k in I["swings"] if k.startswith("swing_high_"))
+    lo = sorted(k for k in I["swings"] if k.startswith("swing_low_"))
+    assert hi and lo
+    assert T.breakout_level(I, hi[-1], "CE") == I["swings"][hi[-1]]
+    assert T.breakout_level(I, lo[-1], "PE") == I["swings"][lo[-1]]
+    assert T.breakout_level(I, lo[-1], "CE") is None and T.breakout_level(I, hi[-1], "PE") is None
+    assert T.breakout_level(I, "prev_high", "CE") == I["levels"]["prev_high"]
+    d = enter(s, breakout_level_key=hi[-1])
+    errs, comp = T.check(dict(d, checklist={str(i): True for i in range(1, 8)}), LATER)
+    ids = {e[0] for e in errs}
+    assert comp["breakout_level"] == I["swings"][hi[-1]] and comp["candles_since_break"] <= 2 and not ids
+    late = T.breakout(I["candles_5m"], I["swings"][hi[-1]], True)[0]
+    assert late == comp["candles_since_break"]           # same close-beyond / age rule as the other levels
+    errs, _ = T.check(dict(enter(s, breakout_level_key=lo[-1]), checklist={str(i): True for i in range(1, 8)}), LATER)
+    assert any(e[0] == "E0" and "swing_high" in e[1] for e in errs)   # wrong-side swing for a CE

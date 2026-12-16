@@ -18,7 +18,8 @@ Interpretations (where the prompt leaves a number or a definition open; all in o
 - "completed candles" for the breakout = completed 5-minute candles built from the completed 1-minute index candles.
   With checkpoints every ~15 min, every breakout close between two checkpoints is <= 2 candles old at the next one.
 - breakout = the latest completed 5-min candle whose close crossed beyond a snapshot level (prev close before it on the
-  other side), and the last completed close is still beyond it. The level must be a key of the snapshot's `levels`.
+  other side), and the last completed close is still beyond it. The level must be a key of the snapshot's `levels`,
+  or (owner, 16 Dec) a 5-min swing on the trade's side: swing_high_* for a CE, swing_low_* for a PE.
 - ATR(1m) of premium = mean |change of the mid| over the last 14 one-minute quotes (the feed samples one quote a
   minute; no intraminute high/low exists), from market/opt_1m_recent.csv. Fewer than 10 changes -> missing.
 - VWAP: the indices have no volume, so VWAP is NOT available; the snapshot reports a TWAP (mean of completed 1-min
@@ -420,6 +421,17 @@ def breakout(c5, level, up):
     return len(beyond) - 1 - idx, bool(beyond[-1])
 
 
+def breakout_level(I, key, side):
+    """Price of a breakout level: a snapshot `levels` key, or (owner, 16 Dec 2026) a 5-min swing on the trade's side:
+    swing_high_* for a CE, swing_low_* for a PE. None if the key is not allowed."""
+    if not key:
+        return None
+    if key in I["levels"]:
+        return I["levels"][key]
+    want = "swing_high_" if side == "CE" else "swing_low_"
+    return (I.get("swings") or {}).get(key) if key.startswith(want) else None
+
+
 def breakout_candle(c5, level, up):
     """[time, open, high, low, close] of the latest crossing candle, or None."""
     since, _ = breakout(c5, level, up)
@@ -555,7 +567,7 @@ def _check_enter(d, snap, bk, now, fresh, comp):
     if not entry:
         return E + [("K3", "entry_limit required")]
     key = d.get("breakout_level_key")
-    lvl = I["levels"].get(key) if key else None
+    lvl = breakout_level(I, key, side)
     bc = breakout_candle(I["candles_5m"], lvl, side == "CE") if lvl is not None else None
     num, why = entry_numbers(snap, ix, sym, side, entry, d.get("stop_level_key"), d.get("target_level_key"),
                              d.get("t2_level_key"), bc)
@@ -592,7 +604,8 @@ def _check_enter(d, snap, bk, now, fresh, comp):
     idea = f"{ix}-{side}-{key}"
     comp["idea"] = idea
     if lvl is None:
-        E.append(("E0", f"breakout_level_key must be one of the snapshot levels {sorted(I['levels'])}"))
+        E.append(("E0", f"breakout_level_key must be one of the snapshot levels {sorted(I['levels'])} or a "
+                        f"{'swing_high' if side == 'CE' else 'swing_low'}_* key of the snapshot swings"))
     else:
         since, holding = breakout(I["candles_5m"], lvl, side == "CE")
         comp.update(breakout_level=lvl, candles_since_break=since, break_holding=holding)
@@ -851,7 +864,7 @@ def draft(a, now=None):
         if con and con["ask"]:
             d["entry_limit"] = float(a.get("entry_limit") or con["ask"])
             I = snap["indices"][ix]
-            lvl = I["levels"].get(a.get("breakout_level_key") or "")
+            lvl = breakout_level(I, a.get("breakout_level_key"), a["side"])
             bc = breakout_candle(I["candles_5m"], lvl, a["side"] == "CE") if lvl is not None else None
             num, _ = entry_numbers(snap, ix, sym, a["side"], d["entry_limit"], a.get("stop_level_key"),
                                    a.get("target_level_key"), a.get("t2_level_key"), bc)

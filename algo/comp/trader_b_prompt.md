@@ -145,6 +145,10 @@ These replace the ₹1,550 numbers in Section 3. The risk cap per trade, re-run 
 
 Owner: "Yes, raise it to 1700 for both". From 15 Dec 2026 13:3x IST the risk cap per trade, re-run on every modification, is **₹1,700** (replaces ₹760 in Section 10). The daily loss lockout stays **₹1,260**, so one full-size loss ends the day. Half size after 2 losses means ≤ ₹850.
 
+## 10b. Owner amendment (16 Dec 2026): swing levels are breakout levels
+
+Owner: "Yes, add swing levels as breakout levels". From 16 Dec 2026 about 13:30 IST, `breakout_level_key` may also be a 5-min swing from the snapshot's `swings`: a `swing_high_*` for a CE, a `swing_low_*` for a PE. The same rules apply as for every other level: a completed 5-min close beyond it that still holds, no more than 2 completed candles old.
+
 ## 11. Owner amendment (11 Dec 2026): fund
 
 Base capital is **₹25,271.35** (replaces ₹31,000 in Section 1). It is the same fund for both traders, from the restart on 14 Dec 2026. The 40% premium cap is therefore ₹10,108.
