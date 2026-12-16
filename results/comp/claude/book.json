@@ -1,16 +1,16 @@
 {
- "cash": 26072.8,
+ "cash": 20716.99,
  "metrics": {
   "trader": "CLAUDE",
   "start": 25271.35,
-  "capital_now": 26072.8,
+  "capital_now": 25852.99,
   "realised": 801.45,
-  "unrealised_gross": 0.0,
+  "unrealised_gross": -194.0,
   "net_pnl_realised": 801.45,
   "return_pct": 3.17,
-  "equity_return_pct": 3.17,
+  "equity_return_pct": 2.3,
   "trades": 2,
-  "open_positions": 0,
+  "open_positions": 1,
   "gross_pnl": 931.0,
   "charges": 129.55,
   "gross_profit": 1635.49,
@@ -54,14 +54,53 @@
     "net": -834.04
    }
   },
-  "charges_incl_open": 129.55,
+  "charges_incl_open": 155.36,
   "max_drawdown_pct": -3.45,
   "max_drawdown_rs": -871.82,
-  "capital_utilisation_avg_pct": 23.6,
+  "capital_utilisation_avg_pct": 23.1,
   "capital_utilisation_max_pct": 36.3,
-  "share_of_snapshots_in_position_pct": 3.3
+  "share_of_snapshots_in_position_pct": 3.9
  },
- "open": [],
+ "open": [
+  {
+   "id": "C-20261216-03",
+   "strategy": "discretionary",
+   "symbol": "BFO:SENSEX26D1783500PE",
+   "index": "SENSEX",
+   "type": "PE",
+   "expiry": "2026-12-17",
+   "strike": 83500.0,
+   "lot": 20.0,
+   "exch": "BFO",
+   "qty": 20,
+   "entry_px": 266.5,
+   "buy_charges": 25.810244400000002,
+   "decided": "2026-12-16 14:18:43",
+   "opened": "2026-12-16 14:19:02",
+   "stop_px": 204.0,
+   "planned_loss": 1307.1,
+   "targets": [],
+   "idx_stop": {
+    "dir": "above",
+    "level": 83646.63
+   },
+   "idx_target": null,
+   "time_exit": "15:15",
+   "trail": {
+    "after": 371.9,
+    "gap": 81.3
+   },
+   "check_times": null,
+   "max_bars": null,
+   "bar": null,
+   "thesis": "SENSEX closed 83558.57 at 14:10 below swing_low_1230 83581.01, a fresh lower low in a trend scored -10 on both indices, with spot 83526.26 still falling and far under TWAP. NIFTY confirms at 25649.6 under its 25662.75 swing low intraday, and call writers keep the 84000 / 25800 ceilings (+3.30M / +9.58M). Stop above swing_low_1250 83629.43 (old support now resistance), T1 the week low 83317.45, exits by the spec trail.",
+   "invalidation": "index above 83646.63 (swing_low_1250 + buffer)",
+   "sold": [],
+   "mark": 256.8,
+   "mark_t": "2026-12-16 14:24:02",
+   "best_bid": 261.2
+  }
+ ],
  "as_of": {
   "status": "active",
   "start": "2026-12-14",
@@ -76,6 +115,6 @@
   "claude_log_bad_line": null,
   "gemini_log_intact": true,
   "gemini_log_bad_line": null,
-  "tape_snapshots": 994
+  "tape_snapshots": 997
  }
 }
