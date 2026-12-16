@@ -1185,5 +1185,52 @@
    "fits": true,
    "note": ""
   }
+ },
+ {
+  "day": "2026-12-16",
+  "strat": "gap & go",
+  "sym": "MAHABANK",
+  "contract": "MAHABANK26DECFUT",
+  "lot": 6500,
+  "side": "SHORT",
+  "t_in": "2026-12-16 12:25:00",
+  "t_out": "2026-12-16 14:20:00",
+  "px_in": 92.14,
+  "stop": 94.58,
+  "px_out": 94.58,
+  "exit": "stop",
+  "pct": -2.728,
+  "rupees": -16339,
+  "rupees_basis": "signal price, 1 futures lot (theoretical - not a fill)",
+  "alert_timestamp": "2026-12-16 12:30:20.000215",
+  "lag_seconds": 20,
+  "price_at_alert": 91.47,
+  "execution_status": "ON_TIME",
+  "opt_cap_hit": true,
+  "opt": {
+   "sym": "MAHABANK26DEC92PE",
+   "lot": 6500,
+   "t_entry": "2026-12-16 12:35:00",
+   "entry": 3.9,
+   "t_exit": "2026-12-16 12:40:00",
+   "exit": 3.3,
+   "invested": 25350,
+   "pnl": -4000,
+   "fits": false,
+   "free_fund": 24821,
+   "note": "needs \u20b925,350, only \u20b924,821 free"
+  },
+  "mis": {
+   "qty": 230,
+   "t_entry": "2026-12-16 12:35:00",
+   "entry": 91.47,
+   "exit": 94.58,
+   "notional": 21038,
+   "margin": 4208,
+   "risk": 751,
+   "pnl": -751,
+   "fits": true,
+   "note": ""
+  }
  }
 ]

@@ -1158,3 +1158,8 @@ P(day high already in) 96% · P(day low already in) 19% (model, out-of-sample AU
 <b>Decision: NO TRADE now</b> - nothing else in the engine has a tested edge after costs (results/nifty_engine.md).
 
 **2026-12-16 14:23** heartbeat: demandstocks finished OK
+
+**2026-12-16 15:39** F&O stock signals 2026-12-16, SIGNAL-PRICE figure (1 futures lot at the signal price - theoretical, not fills; realistic P&L = the MIS/option legs): 1 signal(s), Rs -16,339 today, Rs +66,341 since start (218 stocks scanned)
+gap & go: SHORT MAHABANK26DECFUT x6500 in 92.14 @ 12:25, stop 94.58, out 94.58 (stop) -> Rs -16,339
+
+**2026-12-16 15:41** heartbeat: closecap finished OK
