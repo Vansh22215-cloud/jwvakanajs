@@ -1,6 +1,6 @@
 # ATLAS vs Claude - ACTIVE
 
-Rules 1.7 (15 Dec 2026) · start 2026-12-14 · tape days 2026-12-14, 2026-12-15, 2026-12-16 · 1041 snapshots · Claude decision log intact: True
+Rules 1.7 (15 Dec 2026) · start 2026-12-14 · tape days 2026-12-14, 2026-12-15, 2026-12-16 · 1044 snapshots · Claude decision log intact: True
 
 | Metric | ATLAS | Claude |
 |---|---:|---:|
