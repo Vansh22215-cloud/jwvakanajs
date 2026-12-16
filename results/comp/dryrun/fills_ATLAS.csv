@@ -1,3 +1,0 @@
-trader,t,id,symbol,side,qty,px,charges,why
-ATLAS,2026-12-07 14:23:02,probe-PE,NFO:NIFTY26D1525750PE,BUY,65,193.35,29.26,entry
-ATLAS,2026-12-07 15:20:32,probe-PE,NFO:NIFTY26D1525750PE,SELL,65,141.75,41.29,premium stop

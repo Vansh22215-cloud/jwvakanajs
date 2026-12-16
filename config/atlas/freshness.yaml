@@ -1,6 +1,0 @@
-# Alert freshness policy (owner order 12 Dec 2026 after the late-alert audit, results/atlas_v2/alert_lag_breakdown.md).
-# lag = alert sent at - signal bar end (bar start + 5 min). Normal lag with the 15-minute scan slots: 1-16 min.
-# These are fixed policy values, NOT fitted to returns.
-warn_lag_sec: 1200            # > 20 min: LATE - still taken in paper, but filled at the first bar AFTER the alert
-max_valid_entry_lag_sec: 2700 # > 45 min: STALE - alert sent as information only, no entry in any paper leg
-entry_window: ["09:20", "15:00"]  # an alert outside this IST window is STALE (no time left before the 15:15 exit)

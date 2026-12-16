@@ -17,3 +17,12 @@ results/opp_BANKNIFTY_obs.parquet
 raw_artifact/
 data/eq_bhav/
 data/eq_daily.parquet
+
+# Stage 3 (16 Dec 2026): private material lives in the private core repo, never here
+/algo/
+/tests/
+/config/
+/results/
+/GOAL.md
+/strategies_main_code.txt
+/tools/spec_watch.py

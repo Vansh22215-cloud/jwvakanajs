@@ -1,6 +1,0 @@
-trader,t,id,event,detail,reason
-CLAUDE,2026-12-09 11:21:02,C-20261209-02,close_ignored,no open position with this id,
-CLAUDE,2026-12-09 13:05:02,C-20261209-04,cancelled,pending order withdrawn,Replaced by a SENSEX 1-day-to-expiry breakout order (C-05): SENSEX is the stronger instrument on expiry eve and its trigger is nearer. Keeping both would double the bullish risk.
-CLAUDE,2026-12-09 13:29:02,C-20261209-03,triggered,"NIFTY 25,877.35 below 25,880.00",
-CLAUDE,2026-12-09 13:35:02,C-20261209-05,cancelled,pending order withdrawn,"C-03 put is live after the downside break; the opposite SENSEX call breakout (84,680, now 330 pts away) is no longer wanted."
-CLAUDE,2026-12-09 13:50:02,C-20261209-03,modified,"stop_px: 163.0 -> 166.0; idx_stop: {'dir': 'above', 'level': 25900} -> {'dir': 'above', 'level': 25885}","Breakdown confirmed by OI: call writers adding at 25,900 (+1.44M) and 25,850 (+0.74M), 25900 PE writers covering (-0.85M). NIFTY grinding lower (25,863, lower highs 25,879/25,868). Tighten: index stop 25,885 (above the 13:42 lower high), premium stop 166, cuts worst case to ~Rs 400."

@@ -1,4 +1,0 @@
-trader,t,id,event,detail,reason
-CLAUDE,2026-12-16 14:07:02,C-20261216-02,modified,stop_px: 209.75 -> 305.2,"Spec trail: peak premium 331.75 is +26.0% on the 263.35 fill, so the stop moves from 209.75 to 305.2 per the owner's 16 Dec exit rules. The tape is unchanged: bias down; 5m trend down (score -6); spot 83611.08 below twa."
-CLAUDE,2026-12-16 14:13:02,C-20261216-02,modified,stop_px: 305.2 -> 349.65,"Spec trail: peak premium 368.1 is +39.8% on the 263.35 fill, so the stop moves from 305.2 to 349.65 per the owner's 16 Dec exit rules. The tape is unchanged: bias down; 5m trend down (score -8); spot 83554.74 below twa."
-CLAUDE,2026-12-16 14:15:02,C-20261216-02,close_ignored,no open position with this id,
