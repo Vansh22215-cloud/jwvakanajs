@@ -6,39 +6,38 @@ PUBLIC REPOSITORY (since 7 Dec 2026): GitHub-hosted standard runners are free an
 
 **Status: OK**
 
-- Used this calendar month: **5,857** min.
-- Recurring live + telegram + login: 63 min per trading day (median, last 10 trading days); optsnap: 23 min per session (measured).
-- Trading days left this month: 11. Projected month end: **6,803** with optsnap, 6,550 without (340% / 328% of 2,000).
-- A normal full month (no research runs): 1,806 min = 90% of 2,000 (live system alone 1,323).
+- Used this calendar month: **6,514** min.
+- Recurring live + telegram + login: 56 min per trading day (median, last 10 trading days); optsnap: 23 min per session (measured).
+- Trading days left this month: 10. Projected month end: **7,309** with optsnap, 7,079 without (365% / 354% of 2,000).
+- A normal full month (no research runs): 1,670 min = 83% of 2,000 (live system alone 1,186).
 
 ## This month by workflow
 
 | Workflow | runs | billed minutes |
 |---|---|---|
-| compfeed | 42 | 2,443 |
+| compfeed | 47 | 2,833 |
 | stocks | 21 | 1,354 |
-| atlas | 55 | 719 |
+| atlas | 60 | 736 |
+| live stocksloop | 3 | 426 |
 | live | 129 | 421 |
-| live stocksloop | 2 | 279 |
-| telegram | 39 | 233 |
-| ci | 86 | 194 |
-| optsnap | 58 | 156 |
-| live stockslive | 4 | 12 |
-| live trend | 2 | 12 |
-| live demandstocks | 4 | 12 |
-| live closecap | 2 | 10 |
+| telegram | 43 | 268 |
+| ci | 90 | 212 |
+| optsnap | 66 | 180 |
+| live stockslive | 6 | 19 |
+| live demandstocks | 6 | 19 |
+| live trend | 3 | 18 |
+| live closecap | 3 | 16 |
 | opthist | 5 | 5 |
 | CodeQL Advanced | 1 | 3 |
 | live stocks-2026-12-15 | 1 | 3 |
 | encrypt-data | 1 | 1 |
 
-Largest one-off research runs this month: stocks 04 Dec 19:09 UTC 1,102 min, compfeed 10 Dec 03:02 UTC 341 min, compfeed 11 Dec 02:55 UTC 341 min, compfeed 14 Dec 03:16 UTC 340 min, compfeed 08 Dec 04:28 UTC 333 min.
+Largest one-off research runs this month: stocks 04 Dec 19:09 UTC 1,102 min, compfeed 11 Dec 02:55 UTC 341 min, compfeed 10 Dec 03:02 UTC 341 min, compfeed 16 Dec 03:33 UTC 341 min, compfeed 14 Dec 03:16 UTC 340 min.
 
 ## Recurring minutes per trading day
 
 | Day (IST) | live | optsnap | telegram | total |
 |---|---|---|---|---|
-| 2026-12-02 | 57 | 0 | 45 | 102 |
 | 2026-12-03 | 46 | 0 | 28 | 74 |
 | 2026-12-04 | 50 | 0 | 21 | 71 |
 | 2026-12-07 | 14 | 7 | 2 | 23 |
@@ -47,4 +46,5 @@ Largest one-off research runs this month: stocks 04 Dec 19:09 UTC 1,102 min, com
 | 2026-12-10 | 53 | 23 | 4 | 80 |
 | 2026-12-11 | 53 | 23 | 3 | 79 |
 | 2026-12-14 | 0 | 24 | 16 | 40 |
-| 2026-12-15 | 0 | 35 | 44 | 79 |
+| 2026-12-15 | 0 | 37 | 44 | 81 |
+| 2026-12-16 | 0 | 22 | 35 | 57 |
