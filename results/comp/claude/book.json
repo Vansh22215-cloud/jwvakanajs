@@ -51,7 +51,7 @@
   "max_drawdown_rs": -834.04,
   "capital_utilisation_avg_pct": 36.0,
   "capital_utilisation_max_pct": 36.3,
-  "share_of_snapshots_in_position_pct": 0.7
+  "share_of_snapshots_in_position_pct": 0.6
  },
  "open": [],
  "as_of": {
@@ -68,6 +68,6 @@
   "claude_log_bad_line": null,
   "gemini_log_intact": true,
   "gemini_log_bad_line": null,
-  "tape_snapshots": 922
+  "tape_snapshots": 925
  }
 }
