@@ -366,3 +366,17 @@ def test_spec_mode_adjust_breakeven_and_trail(mkt, monkeypatch):
     book(86.0)                                          # +14.6%: breakeven +2% allowed, no override needed
     assert not adj(76.55)
     assert any(e[0] == "A4" for e in adj(80.0))         # tighter than the spec allows
+
+
+def test_spec_time_stop_counts_from_the_fill_not_the_decision():
+    # Owner 16 Dec: "fix the time stop for fill delay". C-20261216-03 was decided 14:18:43, filled 14:19:02,
+    # best bid 261.2 on 266.5; the time stop was only applied by hand at 14:27 (8 min after the fill).
+    opened, e = "2026-12-16 14:19:02", 266.5
+    t = lambda hms: datetime(2026, 12, 16, *map(int, hms.split(":")))
+    assert not T.spec_time_stop(opened, t("14:24:30"), e, 261.2)     # 5.5 min after the fill: still waiting
+    assert T.spec_time_stop(opened, t("14:25:02"), e, 261.2)         # 6 min after the FILL: exit now
+    assert not T.spec_time_stop(opened, t("14:30:00"), e, e * 1.08)  # reached +8%: the trail rules take over
+    assert not T.spec_time_stop(None, t("14:30:00"), e, 261.2)       # not filled: no clock yet
+    # a slow fill cannot eat the window: decided 14:18, filled 14:24 -> not due until 14:30
+    assert not T.spec_time_stop("2026-12-16 14:24:00", t("14:29:00"), e, e)
+    assert T.spec_time_stop("2026-12-16 14:24:00", t("14:30:00"), e, e)

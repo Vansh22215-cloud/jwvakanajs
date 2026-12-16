@@ -156,7 +156,7 @@ Owner: "Total fund is 20,000 instead of 25,271. Do whatever you want to, have al
 - Day lockout **₹2,500** (inside the engine's ₹2,527 day limit). Up to **6** filled trades a day.
 - OI walls (E2/E4) are advisory: note them, but they do not block. T1 room ≥ **1.5×** the stop distance.
 - Entries follow the spec's spirit: level and swing breakouts (ORB, PDH/PDL, round numbers, swings), momentum with the tape (trend + TWAP), and OI unwinding (writers covering in the trade's direction). The tape bias must still agree.
-- Exits per the spec, sent as ADJUST (no override needed): once the premium is **+12%**, stop to entry +2%; from +15% trail the peak by 8%, from +30% by 5%, from +60% by 3%. **Time stop:** if a trade has not moved +8% within about 6 minutes (the first checkpoint after entry), EXIT.
+- Exits per the spec, sent as ADJUST (no override needed): once the premium is **+12%**, stop to entry +2%; from +15% trail the peak by 8%, from +30% by 5%, from +60% by 3%. **Time stop:** if a trade has not moved +8% within 6 minutes, EXIT. Owner, 16 Dec about 14:50 IST: "fix the time stop for fill delay": the 6 minutes count from the fill time in book.json (`opened`), never from the decision, and the spec-exit watcher sends the EXIT as soon as it is due (`spec_time_stop`), instead of waiting for the next checkpoint.
 
 ## 11. Owner amendment (11 Dec 2026): fund
 

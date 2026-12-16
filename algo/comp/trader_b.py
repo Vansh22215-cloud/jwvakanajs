@@ -120,6 +120,21 @@ def spec_trail_max(entry, best):
     elif g >= 0.15:
         lvl = max(lvl, best * 0.92)
     return lvl
+
+
+# Owner, 16 Dec 2026 ~14:50 IST: "fix the time stop for fill delay". The spec's 6-minute clock starts at the FILL
+# (book.json "opened"), never at the decision, so a slow fill cannot use up the window; and it is checked by code
+# (the spec-exit watcher) rather than waiting for the next checkpoint.
+SPEC_TIME_STOP_MIN = 6
+SPEC_TIME_STOP_GAIN = 0.08
+
+
+def spec_time_stop(opened, now, entry, best):
+    """True when a filled position is >= 6 min old (from its fill) and its peak premium never reached +8%."""
+    if not opened or not entry:
+        return False
+    age = (pd.Timestamp(now) - pd.Timestamp(opened)).total_seconds() / 60
+    return age >= SPEC_TIME_STOP_MIN and best < entry * (1 + SPEC_TIME_STOP_GAIN)
 OVERRIDABLE = {"E1", "E2", "E4", "A1", "A2"}
 ACTIONS = ("ENTER", "EXIT", "ADJUST", "HOLD", "NO_TRADE")
 FIELDS = ("action", "instrument", "expiry", "strike", "side", "lots", "entry_limit", "stop", "t1", "t2", "trail_rule",
