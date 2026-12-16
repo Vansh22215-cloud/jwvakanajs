@@ -483,7 +483,6 @@ run_id,workflow,created,minutes,status
 49545238849,optsnap,2026-12-15T12:57:13Z,2,completed
 49544730595,ci,2026-12-15T12:54:27Z,3,completed
 49544726171,optsnap,2026-12-15T12:54:26Z,3,completed
-49774117675,optsnap,2026-12-16T10:22:24Z,0,in_progress
 49771141436,live closecap,2026-12-16T10:06:26Z,6,completed
 49768036633,optsnap,2026-12-16T09:49:26Z,3,completed
 49763658177,ci,2026-12-16T09:25:30Z,5,completed
@@ -518,3 +517,7 @@ run_id,workflow,created,minutes,status
 49658771876,telegram,2026-12-15T22:03:59Z,1,completed
 49546041703,optsnap,2026-12-15T13:01:28Z,2,completed
 49546031935,ci,2026-12-15T13:01:24Z,5,completed
+49796855607,optsnap,2026-12-16T12:29:43Z,0,in_progress
+49796825126,ci,2026-12-16T12:29:33Z,0,in_progress
+49776175025,compfeed,2026-12-16T10:33:39Z,2,completed
+49774117675,optsnap,2026-12-16T10:22:24Z,2,completed
