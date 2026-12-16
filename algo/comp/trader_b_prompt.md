@@ -149,6 +149,15 @@ Owner: "Yes, raise it to 1700 for both". From 15 Dec 2026 13:3x IST the risk cap
 
 Owner: "Yes, add swing levels as breakout levels". From 16 Dec 2026 about 13:30 IST, `breakout_level_key` may also be a 5-min swing from the snapshot's `swings`: a `swing_high_*` for a CE, a `swing_low_*` for a PE. The same rules apply as for every other level: a completed 5-min close beyond it that still holds, no more than 2 completed candles old.
 
+## 10c. Owner amendment (16 Dec 2026, about 13:45 IST, Claude only): ₹20,000 fund, trade the spec
+
+Owner: "Total fund is 20,000 instead of 25,271. Do whatever you want to, have all freedom", "Trade it today" (the pasted options-buying breakout/momentum spec). From 16 Dec 2026:
+- Premium per position: up to the whole **₹20,000** (replaces 40% of base). One position at a time. The per-trade risk cap stays ₹1,700, because the competition engine enforces it for both traders.
+- Day lockout **₹2,500** (inside the engine's ₹2,527 day limit). Up to **6** filled trades a day.
+- OI walls (E2/E4) are advisory: note them, but they do not block. T1 room ≥ **1.5×** the stop distance.
+- Entries follow the spec's spirit: level and swing breakouts (ORB, PDH/PDL, round numbers, swings), momentum with the tape (trend + TWAP), and OI unwinding (writers covering in the trade's direction). The tape bias must still agree.
+- Exits per the spec, sent as ADJUST (no override needed): once the premium is **+12%**, stop to entry +2%; from +15% trail the peak by 8%, from +30% by 5%, from +60% by 3%. **Time stop:** if a trade has not moved +8% within about 6 minutes (the first checkpoint after entry), EXIT.
+
 ## 11. Owner amendment (11 Dec 2026): fund
 
 Base capital is **₹25,271.35** (replaces ₹31,000 in Section 1). It is the same fund for both traders, from the restart on 14 Dec 2026. The 40% premium cap is therefore ₹10,108.

@@ -325,3 +325,44 @@ def test_swing_levels_are_breakout_levels(mkt):
     assert late == comp["candles_since_break"]           # same close-beyond / age rule as the other levels
     errs, _ = T.check(dict(enter(s, breakout_level_key=lo[-1]), checklist={str(i): True for i in range(1, 8)}), LATER)
     assert any(e[0] == "E0" and "swing_high" in e[1] for e in errs)   # wrong-side swing for a CE
+
+
+def test_spec_mode_owner_16_dec(mkt, monkeypatch):
+    # owner, 16 Dec 2026 (Claude only): fund ₹20,000, "have all freedom", trade the pasted spec today.
+    s = snap()
+    old = {e[0] for e in T.check(dict(enter(s, lots=3), checklist={str(i): True for i in range(1, 8)}), LATER)[0]}
+    wall = {e[0] for e in T.check(dict(enter(s, target_level_key="call_wall_26250"),
+                                       checklist={str(i): True for i in range(1, 8)}), LATER)[0]}
+    assert "C6" in old and "E2" in wall and T.day_lockout(LATER) == 1260.0
+    monkeypatch.setattr(T, "SPEC_FROM", DAY)
+    new = {e[0] for e in T.check(dict(enter(s, lots=3), checklist={str(i): True for i in range(1, 8)}), LATER)[0]}
+    wall = {e[0] for e in T.check(dict(enter(s, target_level_key="call_wall_26250"),
+                                       checklist={str(i): True for i in range(1, 8)}), LATER)[0]}
+    assert "C6" not in new and "C8" in new             # premium up to ₹20,000; the ₹1,700 risk cap still binds
+    assert "E2" not in wall and "E4" not in wall       # walls are advisory
+    assert T.day_lockout(LATER) == 2500.0 and T.SPEC_MAX_FILLED == 6
+    assert T.spec_trail_max(100, 111) is None and abs(T.spec_trail_max(100, 112) - 102) < 1e-9
+    assert abs(T.spec_trail_max(100, 120) - 110.4) < 1e-9 and abs(T.spec_trail_max(100, 140) - 133) < 1e-9
+    assert abs(T.spec_trail_max(100, 200) - 194) < 1e-9
+
+
+def test_spec_mode_adjust_breakeven_and_trail(mkt, monkeypatch):
+    monkeypatch.setattr(T, "SPEC_FROM", DAY)
+    s = snap()
+    ok, rec = T.decide(enter(s), LATER)
+    assert ok
+
+    def book(best):
+        (C.OUT / "claude" / "book.json").write_text(json.dumps(dict(cash=20000, open=[dict(
+            id=rec["id"], symbol=SYM, qty=65, entry_px=75.05, stop_px=65.45, best_bid=best, opened=f"{DAY} 10:17:02")])))
+    pd.DataFrame([dict(id=rec["id"], opened=f"{DAY} 10:17:02", closed=None, exit_reason=None, net=None,
+                       symbol=SYM, index="NIFTY", type="CE")]).iloc[0:0].to_csv(C.OUT / "ledger_CLAUDE.csv", index=False)
+    t = datetime(2026, 12, 14, 10, 31, 0)
+    s2 = snap(datetime(2026, 12, 14, 10, 30, 40))
+    adj = lambda st: T.evaluate(T.draft(dict(snapshot_id=s2["snapshot_id"], action="ADJUST", stop=st,
+                                             rationale="Lock the gain per the spec trail."), t), t)[0]
+    book(80.0)                                          # +6.6%: too early
+    assert any(e[0] == "A4" for e in adj(76.55))
+    book(86.0)                                          # +14.6%: breakeven +2% allowed, no override needed
+    assert not adj(76.55)
+    assert any(e[0] == "A4" for e in adj(80.0))         # tighter than the spec allows

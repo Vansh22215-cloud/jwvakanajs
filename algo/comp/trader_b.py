@@ -87,6 +87,39 @@ LIMIT_HEADROOM = 0.02              # limit between the ask and ask x 1.02
 REJECT_COOLDOWN_MIN = 10
 FLIP_WINDOW_MIN = 15
 ATR_N = 14
+# Owner, 16 Dec 2026 ~13:45 IST (Claude only): "Total fund is 20,000 ... Do whatever you want to, have all freedom",
+# "Trade it today" (the pasted options-buying spec). From SPEC_FROM: premium per position up to the whole ₹20,000,
+# day lockout ₹2,500 (inside the engine's ₹2,527), up to 6 fills, OI walls advisory (spec has no wall filter),
+# T1 room 1.5 x the stop, and the spec's exits as ADJUSTs: breakeven +2% once +12%, then trail the peak premium
+# by 8% (+15..30%), 5% (+30..60%), 3% (>+60%), with no override needed. Engine limits and ATLAS are unchanged.
+SPEC_FROM = "2026-12-16"
+SPEC_BASE = 20_000.0
+SPEC_DAY_LOCKOUT = 2_500.0
+SPEC_MAX_FILLED = 6
+SPEC_MIN_ROOM_R = 1.5
+
+
+def spec_mode(now):
+    return now is not None and f"{pd.Timestamp(now):%Y-%m-%d}" >= SPEC_FROM
+
+
+def day_lockout(now):
+    return SPEC_DAY_LOCKOUT if spec_mode(now) else DAY_LOCKOUT
+
+
+def spec_trail_max(entry, best):
+    """Highest stop the spec allows for a long option with this peak premium; None before +12%."""
+    g = best / entry - 1 if entry else 0
+    if g < 0.12:
+        return None
+    lvl = entry * 1.02
+    if g >= 0.60:
+        lvl = max(lvl, best * 0.97)
+    elif g >= 0.30:
+        lvl = max(lvl, best * 0.95)
+    elif g >= 0.15:
+        lvl = max(lvl, best * 0.92)
+    return lvl
 OVERRIDABLE = {"E1", "E2", "E4", "A1", "A2"}
 ACTIONS = ("ENTER", "EXIT", "ADJUST", "HOLD", "NO_TRADE")
 FIELDS = ("action", "instrument", "expiry", "strike", "side", "lots", "entry_limit", "stop", "t1", "t2", "trail_rule",
@@ -590,8 +623,8 @@ def _check_enter(d, snap, bk, now, fresh, comp):
         E.append(("K1", "premium backstop <= 0: the chart stop is too far for this option"))
     if num["d_t1"] <= 0:
         E.append(("K3", f"T1 level {num['t1_level']} is not beyond spot in the trade direction"))
-    elif num["d_stop"] > 0 and num["d_t1"] < MIN_ROOM_R * num["d_stop"]:
-        E.append(("K5", f"room to T1 {num['d_t1']} pts < {MIN_ROOM_R:.0f} x stop distance {num['d_stop']}"))
+    elif num["d_stop"] > 0 and num["d_t1"] < (room := SPEC_MIN_ROOM_R if spec_mode(now) else MIN_ROOM_R) * num["d_stop"]:
+        E.append(("K5", f"room to T1 {num['d_t1']} pts < {room:g} x stop distance {num['d_stop']}"))
     if _f(d["t1"]) is None or abs(_f(d["t1"]) - num["t1"]) > 0.051:
         E.append(("K3", f"t1 must be the premium {num['t1']} derived from the T1 level {num['t1_level']}"))
     if num["d_t2"] is not None and num["d_t2"] < num["d_t1"]:
@@ -623,13 +656,13 @@ def _check_enter(d, snap, bk, now, fresh, comp):
               [spot - w["strike"] for w in walls if w["strike"] < spot]
         dw = min(opp) if opp else None
         comp["opposing_wall_pts"] = dw
-        if dw is not None and dw < num["d_t1"]:
+        if dw is not None and dw < num["d_t1"] and not spec_mode(now):
             E.append(("E2", f"next opposing wall {dw:.0f} pts away, closer than T1 ({num['d_t1']} index pts)"))
         near = sorted(walls, key=lambda w: abs(w["strike"] - spot))[:3]
         ok = sum(1 for w in near if (w["strike"] <= spot if side == "CE" else w["strike"] >= spot)
                  or (w["oi_chg_day"] is not None and w["oi_chg_day"] < 0))
         comp["walls_ok_of_3"] = ok
-        if ok < 2:
+        if ok < 2 and not spec_mode(now):
             E.append(("E4", f"only {ok} of the 3 nearest {'call' if side == 'CE' else 'put'} walls cleared/supportive"))
     # liquidity, limit room
     if con["spread_pct"] > MAX_SPREAD_PCT:
@@ -646,13 +679,15 @@ def _check_enter(d, snap, bk, now, fresh, comp):
     comp["planned_loss"] = round(pl, 2)
     if pl > RISK_CAP:
         E.append(("C8", f"planned loss {pl:,.0f} > {RISK_CAP:,.0f}"))
-    if entry * qty > MAX_DEPLOYED:
-        E.append(("C6", f"premium {entry * qty:,.0f} > 40% of base ({MAX_DEPLOYED:,.0f})"))
+    cap_dep = SPEC_BASE if spec_mode(now) else MAX_DEPLOYED
+    if entry * qty > cap_dep:
+        E.append(("C6", f"premium {entry * qty:,.0f} > {'the fund' if spec_mode(now) else '40% of base'} ({cap_dep:,.0f})"))
     # caps
-    if bk["realised_today"] <= -DAY_LOCKOUT:
+    if bk["realised_today"] <= -day_lockout(now):
         E.append(("C1", f"daily loss lockout: realised {bk['realised_today']:,.0f}"))
-    if bk["filled_today"] >= MAX_FILLED:
-        E.append(("C2", f"{bk['filled_today']} filled trades today (max {MAX_FILLED})"))
+    max_f = SPEC_MAX_FILLED if spec_mode(now) else MAX_FILLED
+    if bk["filled_today"] >= max_f:
+        E.append(("C2", f"{bk['filled_today']} filled trades today (max {max_f})"))
     if bk["attempts"].get(idea, 0) >= MAX_ATTEMPTS_PER_IDEA:
         E.append(("C3", f"idea {idea} already tried {bk['attempts'][idea]} times"))
     if bk["losses_today"] >= 2 and pl > 0.5 * RISK_CAP:
@@ -726,6 +761,12 @@ def _check_position(d, snap, bk, now, fresh, comp):
             half = entry + 0.5 * ((t1 or entry) - entry)
             if new_stop < float(p["stop_px"]):
                 E.append(("A3", "stops move only favourably"))
+            elif spec_mode(now):
+                top = spec_trail_max(entry, best)
+                if top is None:
+                    E.append(("A4", f"no stop change before +12% (best {best} < {entry * 1.12:.2f})"))
+                elif new_stop > top + 0.051:
+                    E.append(("A4", f"stop {new_stop} tighter than the spec trail {top:.2f} for peak {best}"))
             elif best < half:
                 E.append(("A4", f"no stop change before +50% of T1 (best bid {best} < {half:.2f})"))
             elif best < (t1 or float("inf")) and new_stop > entry + 0.051:
@@ -734,7 +775,8 @@ def _check_position(d, snap, bk, now, fresh, comp):
                 floor = tick_up(max(1.5 * ((con or {}).get("atr_1m") or 0), 0.30 * entry))
                 if bid is None or new_stop > bid - floor + 0.051:
                     E.append(("A4", f"stop tighter than the trail floor (bid {bid} - {floor})"))
-            E.append(("A1", "a stop change is an override"))
+            if not spec_mode(now):
+                E.append(("A1", "a stop change is an override"))
             if new_stop is not None and new_stop < entry:
                 pl = planned_loss(entry, new_stop, int(p["qty"]), p["symbol"][:3])
                 if pl > RISK_CAP:
@@ -890,7 +932,7 @@ def draft(a, now=None):
 def status(now=None):
     now = now or ist_now()
     bk = book_state(now)
-    locked = bk["realised_today"] <= -DAY_LOCKOUT
+    locked = bk["realised_today"] <= -day_lockout(now)
     return dict(bk, lockout=locked, entries_until=ENTRY_TO_FRI if now.weekday() == 4 else ENTRY_TO,
                 override_available=bk["overrides_used"] == 0)
 
