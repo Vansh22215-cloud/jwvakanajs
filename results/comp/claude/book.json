@@ -1,68 +1,59 @@
 {
- "cash": 16254.2,
+ "cash": 24437.31,
  "metrics": {
   "trader": "CLAUDE",
   "start": 25271.35,
-  "capital_now": 24769.2,
-  "realised": 0.0,
-  "unrealised_gross": -474.5,
-  "net_pnl_realised": 0.0,
-  "return_pct": 0.0,
-  "equity_return_pct": -1.99,
-  "trades": 0,
-  "open_positions": 1,
-  "gross_pnl": 0.0,
-  "charges": 0.0,
+  "capital_now": 24437.31,
+  "realised": -834.04,
+  "unrealised_gross": 0.0,
+  "net_pnl_realised": -834.04,
+  "return_pct": -3.3,
+  "equity_return_pct": -3.3,
+  "trades": 1,
+  "open_positions": 0,
+  "gross_pnl": -767.0,
+  "charges": 67.04,
+  "gross_profit": 0.0,
+  "gross_loss": -834.04,
   "wins": 0,
-  "losses": 0,
-  "win_rate": null,
-  "charges_incl_open": 27.65,
-  "max_drawdown_pct": -1.99,
-  "max_drawdown_rs": -502.15,
-  "capital_utilisation_avg_pct": 35.9,
+  "losses": 1,
+  "win_rate": 0.0,
+  "avg_win": null,
+  "avg_loss": -834.04,
+  "largest_win": null,
+  "largest_loss": -834.04,
+  "profit_factor": 0.0,
+  "avg_return_per_trade_pct": -3.3,
+  "avg_planned_loss": 759.43,
+  "max_consecutive_wins": 0,
+  "max_consecutive_losses": 1,
+  "avg_minutes_in_trade": 6.0,
+  "by_underlying": {
+   "NIFTY": {
+    "trades": 1,
+    "net": -834.04
+   }
+  },
+  "by_CE_PE": {
+   "PE": {
+    "trades": 1,
+    "net": -834.04
+   }
+  },
+  "by_expiry": {
+   "3-7 days": {
+    "trades": 1,
+    "net": -834.04
+   }
+  },
+  "charges_incl_open": 67.04,
+  "max_drawdown_pct": -3.3,
+  "max_drawdown_rs": -834.04,
+  "capital_utilisation_avg_pct": 36.0,
   "capital_utilisation_max_pct": 36.3,
-  "share_of_snapshots_in_position_pct": 0.4
+  "share_of_snapshots_in_position_pct": 0.7
  },
- "open": [
-  {
-   "id": "C-20261216-01",
-   "strategy": "discretionary",
-   "symbol": "NFO:NIFTY26D2225600PE",
-   "index": "NIFTY",
-   "type": "PE",
-   "expiry": "2026-12-22",
-   "strike": 25600.0,
-   "lot": 65.0,
-   "exch": "NFO",
-   "qty": 65,
-   "entry_px": 138.3,
-   "buy_charges": 27.649176442999998,
-   "decided": "2026-12-16 12:35:00",
-   "opened": "2026-12-16 12:36:02",
-   "stop_px": 127.65,
-   "planned_loss": 759.43,
-   "targets": [],
-   "idx_stop": {
-    "dir": "above",
-    "level": 25705.96
-   },
-   "idx_target": null,
-   "time_exit": "15:15",
-   "trail": {
-    "after": 175.05,
-    "gap": 42.75
-   },
-   "check_times": null,
-   "max_bars": null,
-   "bar": null,
-   "thesis": "NIFTY closed 25690.85 at 12:25 below the 25700 round level and put wall, the first completed close under it, with spot holding 25675.95 at a new day low 25674.6. Tape is down on both indices: spot far under TWAP 25769.81, call writers adding 25800 (+9.97M) while puts unwind 25800 (+3.68M), and SENSEX also sits at a day low 83612.32. Stop above 25700 and T1 at the 25600 round level and put wall, using the 25600 strike so the premium fits the 40% base limit.",
-   "invalidation": "index above 25705.96 (round_above + buffer)",
-   "sold": [],
-   "mark": 131.0,
-   "mark_t": "2026-12-16 12:39:02",
-   "best_bid": 138.1
-  }
- ],
+ "open": [],
  "as_of": {
   "status": "active",
   "start": "2026-12-14",
@@ -77,6 +68,6 @@
   "claude_log_bad_line": null,
   "gemini_log_intact": true,
   "gemini_log_bad_line": null,
-  "tape_snapshots": 892
+  "tape_snapshots": 895
  }
 }
