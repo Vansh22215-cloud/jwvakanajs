@@ -13,7 +13,7 @@
   "claude_log_bad_line": null,
   "gemini_log_intact": true,
   "gemini_log_bad_line": null,
-  "tape_snapshots": 961
+  "tape_snapshots": 964
  },
  "metrics": {
   "ATLAS": {
@@ -42,14 +42,14 @@
   "CLAUDE": {
    "trader": "CLAUDE",
    "start": 25271.35,
-   "capital_now": 24437.31,
+   "capital_now": 24553.53,
    "realised": -834.04,
-   "unrealised_gross": 0.0,
+   "unrealised_gross": 142.0,
    "net_pnl_realised": -834.04,
    "return_pct": -3.3,
-   "equity_return_pct": -3.3,
+   "equity_return_pct": -2.84,
    "trades": 1,
-   "open_positions": 0,
+   "open_positions": 1,
    "gross_pnl": -767.0,
    "charges": 67.04,
    "gross_profit": 0.0,
@@ -85,20 +85,59 @@
      "net": -834.04
     }
    },
-   "charges_incl_open": 67.04,
-   "max_drawdown_pct": -3.3,
-   "max_drawdown_rs": -834.04,
-   "capital_utilisation_avg_pct": 36.0,
+   "charges_incl_open": 92.82,
+   "max_drawdown_pct": -3.45,
+   "max_drawdown_rs": -871.82,
+   "capital_utilisation_avg_pct": 30.2,
    "capital_utilisation_max_pct": 36.3,
-   "share_of_snapshots_in_position_pct": 0.6
+   "share_of_snapshots_in_position_pct": 1.0
   }
  },
  "open": {
   "ATLAS": [],
-  "CLAUDE": []
+  "CLAUDE": [
+   {
+    "id": "C-20261216-02",
+    "strategy": "discretionary",
+    "symbol": "BFO:SENSEX26D1783700PE",
+    "index": "SENSEX",
+    "type": "PE",
+    "expiry": "2026-12-17",
+    "strike": 83700.0,
+    "lot": 20.0,
+    "exch": "BFO",
+    "qty": 20,
+    "entry_px": 263.35,
+    "buy_charges": 25.78411956,
+    "decided": "2026-12-16 13:47:45",
+    "opened": "2026-12-16 13:48:02",
+    "stop_px": 209.75,
+    "planned_loss": 1129.29,
+    "targets": [],
+    "idx_stop": {
+     "dir": "above",
+     "level": 83829.17
+    },
+    "idx_target": null,
+    "time_exit": "15:15",
+    "trail": {
+     "after": 379.1,
+     "gap": 82.05
+    },
+    "check_times": null,
+    "max_bars": null,
+    "bar": null,
+    "thesis": "SENSEX closed 83717.56 at 13:40 below swing_low_1310 83719.4 after a lower high at 83765.96, and the 5m trend has turned down on both indices (scores -4 / -6) with spot under TWAP 83869.67. Call writers keep adding at 84000 (+3.32M) and NIFTY is pinned under 25800 calls (+9.62M), so sellers hold the upside. Stop above swing_high_1315 83811.58, T1 the 83500 round level, exits per the spec trail.",
+    "invalidation": "index above 83829.17 (swing_high_1315 + buffer)",
+    "sold": [],
+    "mark": 270.45,
+    "mark_t": "2026-12-16 13:51:02",
+    "best_bid": 270.45
+   }
+  ]
  },
  "cash": {
   "ATLAS": 25271.35,
-  "CLAUDE": 24437.31
+  "CLAUDE": 19144.53
  }
 }
