@@ -1,98 +1,67 @@
 {
- "cash": 19144.53,
+ "cash": 26072.8,
  "metrics": {
   "trader": "CLAUDE",
   "start": 25271.35,
-  "capital_now": 26110.53,
-  "realised": -834.04,
-  "unrealised_gross": 1699.0,
-  "net_pnl_realised": -834.04,
-  "return_pct": -3.3,
-  "equity_return_pct": 3.32,
-  "trades": 1,
-  "open_positions": 1,
-  "gross_pnl": -767.0,
-  "charges": 67.04,
-  "gross_profit": 0.0,
+  "capital_now": 26072.8,
+  "realised": 801.45,
+  "unrealised_gross": 0.0,
+  "net_pnl_realised": 801.45,
+  "return_pct": 3.17,
+  "equity_return_pct": 3.17,
+  "trades": 2,
+  "open_positions": 0,
+  "gross_pnl": 931.0,
+  "charges": 129.55,
+  "gross_profit": 1635.49,
   "gross_loss": -834.04,
-  "wins": 0,
+  "wins": 1,
   "losses": 1,
-  "win_rate": 0.0,
-  "avg_win": null,
+  "win_rate": 50.0,
+  "avg_win": 1635.49,
   "avg_loss": -834.04,
-  "largest_win": null,
+  "largest_win": 1635.49,
   "largest_loss": -834.04,
-  "profit_factor": 0.0,
-  "avg_return_per_trade_pct": -3.3,
-  "avg_planned_loss": 759.43,
-  "max_consecutive_wins": 0,
+  "profit_factor": 1.96,
+  "avg_return_per_trade_pct": 1.586,
+  "avg_planned_loss": 944.36,
+  "max_consecutive_wins": 1,
   "max_consecutive_losses": 1,
-  "avg_minutes_in_trade": 6.0,
+  "avg_minutes_in_trade": 16.5,
   "by_underlying": {
    "NIFTY": {
     "trades": 1,
     "net": -834.04
+   },
+   "SENSEX": {
+    "trades": 1,
+    "net": 1635.49
    }
   },
   "by_CE_PE": {
    "PE": {
-    "trades": 1,
-    "net": -834.04
+    "trades": 2,
+    "net": 801.45
    }
   },
   "by_expiry": {
+   "1-2 days": {
+    "trades": 1,
+    "net": 1635.49
+   },
    "3-7 days": {
     "trades": 1,
     "net": -834.04
    }
   },
-  "charges_incl_open": 92.82,
+  "charges_incl_open": 129.55,
   "max_drawdown_pct": -3.45,
   "max_drawdown_rs": -871.82,
-  "capital_utilisation_avg_pct": 23.5,
+  "capital_utilisation_avg_pct": 23.6,
   "capital_utilisation_max_pct": 36.3,
-  "share_of_snapshots_in_position_pct": 3.4
+  "share_of_snapshots_in_position_pct": 3.3
  },
- "open": [
-  {
-   "id": "C-20261216-02",
-   "strategy": "discretionary",
-   "symbol": "BFO:SENSEX26D1783700PE",
-   "index": "SENSEX",
-   "type": "PE",
-   "expiry": "2026-12-17",
-   "strike": 83700.0,
-   "lot": 20.0,
-   "exch": "BFO",
-   "qty": 20,
-   "entry_px": 263.35,
-   "buy_charges": 25.78411956,
-   "decided": "2026-12-16 13:47:45",
-   "opened": "2026-12-16 13:48:02",
-   "stop_px": 305.2,
-   "planned_loss": 1129.29,
-   "targets": [],
-   "idx_stop": {
-    "dir": "above",
-    "level": 83829.17
-   },
-   "idx_target": null,
-   "time_exit": "15:15",
-   "trail": {
-    "after": 379.1,
-    "gap": 82.05
-   },
-   "check_times": null,
-   "max_bars": null,
-   "bar": null,
-   "thesis": "SENSEX closed 83717.56 at 13:40 below swing_low_1310 83719.4 after a lower high at 83765.96, and the 5m trend has turned down on both indices (scores -4 / -6) with spot under TWAP 83869.67. Call writers keep adding at 84000 (+3.32M) and NIFTY is pinned under 25800 calls (+9.62M), so sellers hold the upside. Stop above swing_high_1315 83811.58, T1 the 83500 round level, exits per the spec trail.",
-   "invalidation": "index above 83829.17 (swing_high_1315 + buffer)",
-   "sold": [],
-   "mark": 348.3,
-   "mark_t": "2026-12-16 14:15:02",
-   "best_bid": 373.75
-  }
- ],
+ "open": [],
  "as_of": {
   "status": "active",
   "start": "2026-12-14",
@@ -107,6 +76,6 @@
   "claude_log_bad_line": null,
   "gemini_log_intact": true,
   "gemini_log_bad_line": null,
-  "tape_snapshots": 988
+  "tape_snapshots": 991
  }
 }
