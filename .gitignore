@@ -26,3 +26,9 @@ data/eq_daily.parquet
 /GOAL.md
 /strategies_main_code.txt
 /tools/spec_watch.py
+
+# credentials / tokens never committed
+.kite/
+*.token
+*token*.json
+.env*
