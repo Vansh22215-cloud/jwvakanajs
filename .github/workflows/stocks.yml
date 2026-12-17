@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       step:
-        description: "download+test | test | check | lag | demand | extgap | odta | itb | xsec | breadth | breadth5m | breadth5x | opp | gapgo_lock | backup | h012 | h013"
+        description: "download+test | test | check | lag | demand | extgap | odta | itb | xsec | breadth | breadth5m | breadth5x | opp | gapgo_lock | backup | h012 | h013 | gapgo_pine"
         required: true
         default: download+test
 
@@ -126,6 +126,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python -m algo.atlas.research.stockopt_vs_cash
+      - name: Gap & Go TradingView indicator backtest (pine/fno_gap_go.pine port)
+        if: github.event.inputs.step == 'gapgo_pine'
+        run: python -m algo.atlas.research.gapgo_pine
       - name: Save results
         if: always()
         run: |
