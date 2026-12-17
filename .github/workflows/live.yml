@@ -82,8 +82,7 @@ jobs:
           case "${{ steps.t.outputs.task }}" in
             closecap) python -m algo.live close; python -m algo.fnostocks paper || echo 'stock book failed'
                       python -m algo.dashboard || echo 'dashboard failed'; python -m algo.live capture
-                      python -m algo.pattern_paper || echo 'pattern paper failed'
-                      python -m algo.claude_trader || echo 'claude trader failed' ;;
+                      python -m algo.pattern_paper || echo 'pattern paper failed' ;;
             demandstocks) timeout 900 python -m algo.live demand || echo "::error::demand scan failed or timed out (15 min)"; timeout 900 python -m algo.fnostocks live || echo "::error::stock scan failed or timed out (15 min)"
                           python -m algo.live reader || echo 'reader failed' ;;
             stocksloop) timeout 9600 python -m algo.stocksloop || { echo "::error::bar-close stock loop failed or timed out"; exit 1; } ;;

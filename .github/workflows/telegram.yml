@@ -106,14 +106,6 @@ jobs:
         with:
           path: .kite
           key: kite-token-${{ steps.t.outputs.day }}-${{ github.run_id }}
-      - name: Start the competition quote feed (read-only market data; never orders)
-        if: env.LOGGED == '1'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ "$(TZ=Asia/Kolkata date +%H%M)" -lt 1525 ]; then
-            gh api -X POST "repos/${{ github.repository }}/actions/workflows/compfeed.yml/dispatches" -f ref=main -f "inputs[mode]=feed" || echo "feed dispatch failed"
-          fi
       - name: Save the pairing
         if: steps.t.outputs.task == 'pair'
         run: |

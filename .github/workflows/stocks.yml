@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       step:
-        description: "download+test | test | check | lag | demand | extgap | odta | itb | xsec | breadth | breadth5m | breadth5x | opp | gapgo_lock | backup | h012 | h013"
+        description: "download+test | test | check | gapgo_lock | backup"
         required: true
         default: download+test
 
@@ -65,36 +65,6 @@ jobs:
       - name: Check data
         if: github.event.inputs.step == 'check'
         run: python -m algo.stocks check
-      - name: Scan-lag test
-        if: github.event.inputs.step == 'lag'
-        run: python -m algo.lagtest
-      - name: Stock demand-zone test
-        if: github.event.inputs.step == 'demand'
-        run: python -m algo.stockdemand
-      - name: External gap-fade test
-        if: github.event.inputs.step == 'extgap'
-        run: python -m algo.ext_gapfade
-      - name: ODTA agent backtest (Claude as trader, frozen playbook)
-        if: github.event.inputs.step == 'odta'
-        run: python -m algo.ext_odta
-      - name: india-trading-bot RSI2 backtest
-        if: github.event.inputs.step == 'itb'
-        run: python -m algo.ext_itb rsi2
-      - name: Cross-sectional ranking study (F&O stocks)
-        if: github.event.inputs.step == 'xsec'
-        run: python -m algo.xsec
-      - name: Breadth as confirmation for the live trend trades
-        if: github.event.inputs.step == 'breadth'
-        run: python -m algo.xsec breadth
-      - name: Breadth 5-min series for the NIFTY breadth study (algo/nifty/breadth.py)
-        if: github.event.inputs.step == 'breadth5m'
-        run: python -m algo.nifty.breadth build
-      - name: Sector breadth series + cache symbol list (algo/nifty/breadth_x.py)
-        if: github.event.inputs.step == 'breadth5x'
-        run: python -m algo.nifty.breadth_x build
-      - name: Opportunity study on F&O stocks (algo/opp/stocks.py, pre-registered results/opp_prereg.md)
-        if: github.event.inputs.step == 'opp'
-        run: python -m algo.opp.stocks
       - name: Test
         if: github.event.inputs.step == 'download+test' || github.event.inputs.step == 'test'
         run: |
@@ -118,14 +88,6 @@ jobs:
           split -b 900M -d /tmp/stocks.tar /tmp/stocks.part.
           for f in /tmp/stocks.part.*; do python3 tools/relstore.py put "$f" "stocks_5m_$(TZ=Asia/Kolkata date +%Y%m%d)_$(basename $f).bin"; done
           python3 tools/relstore.py ls
-      - name: H012 trade-management A/B on gapgo_v1 (ATLAS v2, pre-registered)
-        if: github.event.inputs.step == 'h012'
-        run: python -m algo.atlas.research.mgmt_ab
-      - name: H013 gapgo_v1 as option vs cash (ATLAS v2, pre-registered; needs the EOD Release assets)
-        if: github.event.inputs.step == 'h013'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python -m algo.atlas.research.stockopt_vs_cash
       - name: Save results
         if: always()
         run: |
