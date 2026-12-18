@@ -105,6 +105,7 @@ jobs:
             echo "no Kite login today (checked at reports time)" > "data/options/quotes/${{ steps.t.outputs.day }}/nologin_reports.txt"
           fi
           python -m algo.optlab.qreport all "${{ steps.t.outputs.day }}"
+          python -m algo.optlab.slippage all || echo "slippage report failed"
           python -m algo.optlab.usage || echo "usage report failed"
       - name: Save
         if: always()
