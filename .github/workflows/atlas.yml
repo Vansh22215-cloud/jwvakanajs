@@ -54,7 +54,7 @@ jobs:
           [ -z "$DAY" ] && DAY=$(TZ=Asia/Kolkata date +%F)
           [[ "$DAY" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "bad day"; exit 1; }
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"; echo "day=$DAY" >> "$GITHUB_OUTPUT"
-          echo "today=$(TZ=Asia/Kolkata date +%F)" >> "$GITHUB_OUTPUT"
+          echo "today=$(TZ=Asia/Kolkata date -d '-6 hours' +%F)" >> "$GITHUB_OUTPUT"   # Kite session day: a token lives to ~06:00 IST next day
       - uses: actions/checkout@v5
       - name: Link private core (tools/core.sh, stage 3)
         env:
