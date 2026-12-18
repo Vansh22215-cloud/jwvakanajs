@@ -122,6 +122,14 @@ jobs:
           if [ "$MODE" != archive ]; then python -m algo.atlas.data.capture "$DAY" || { echo "::error::option capture failed"; rc=1; }; fi
           if [ "$MODE" != archive ]; then python -m algo.atlas.options.validate > /dev/null || echo "::warning::pricer validation failed"; fi
           echo "rc=$rc" >> "$GITHUB_ENV"
+      - name: Real-price pricer re-test at 30 / 60 quote sessions (research only - no signals, no orders; never fails the run)
+        if: always() && steps.c.outputs.cache-matched-key != '' && steps.t.outputs.mode == 'daily'
+        env:
+          KITE_API_KEY: ${{ secrets.KITE_API_KEY }}
+          KITE_API_SECRET: ${{ secrets.KITE_API_SECRET }}
+        run: |
+          [ -f .kite/token.enc ] && export KITE_ACCESS_TOKEN="$(openssl enc -d -aes-256-cbc -pbkdf2 -in .kite/token.enc -pass env:KITE_API_SECRET)" && echo "::add-mask::$KITE_ACCESS_TOKEN"
+          timeout 60m python -m algo.godmode.pricer_cal --milestone || echo "::warning::pricer milestone check failed (atlas data unaffected)"
       - name: Save
         if: always() && (steps.c.outputs.cache-matched-key != '' || contains('eod daily godmode godmode_x godmode_u2 godmode_u3 godmode_u4 godmode_u5 godmode_u6 godmode_u7 pricer_cal', steps.t.outputs.mode))
         run: |
