@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "daily | archive | capture | eod | quotes | godmode | godmode_x | godmode_u2 | godmode_u3 | godmode_u4 | godmode_u5 | godmode_u6 | godmode_u7 | godmode_t1 | pricer_cal | optpath | godmode_u8"
+        description: "daily | archive | capture | eod | quotes | godmode | godmode_x | godmode_u2 | godmode_u3 | godmode_u4 | godmode_u5 | godmode_u6 | godmode_u7 | godmode_t1 | pricer_cal | optpath | godmode_u8 | godmode_u9"
         required: true
         default: daily
       day:
@@ -50,7 +50,7 @@ jobs:
         run: |
           case "${{ github.event.schedule }}" in "0 5 * * 1-5"|"0 7 * * 1-5"|"0 9 * * 1-5") MODE=quotes ;; esac
           [ -z "$MODE" ] && MODE=daily
-          case "$MODE" in daily|archive|capture|eod|quotes|godmode|godmode_x|godmode_u2|godmode_u3|godmode_u4|godmode_u5|godmode_u6|godmode_u7|godmode_t1|pricer_cal|optpath|godmode_u8) ;; *) echo "bad mode"; exit 1 ;; esac
+          case "$MODE" in daily|archive|capture|eod|quotes|godmode|godmode_x|godmode_u2|godmode_u3|godmode_u4|godmode_u5|godmode_u6|godmode_u7|godmode_t1|pricer_cal|optpath|godmode_u8|godmode_u9) ;; *) echo "bad mode"; exit 1 ;; esac
           [ -z "$DAY" ] && DAY=$(TZ=Asia/Kolkata date +%F)
           [[ "$DAY" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "bad day"; exit 1; }
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"; echo "day=$DAY" >> "$GITHUB_OUTPUT"
@@ -98,16 +98,16 @@ jobs:
         if: steps.c.outputs.cache-matched-key != '' && !contains('eod', steps.t.outputs.mode)
         run: python3 tools/gitcrypt.py setup
       - name: Nifty50 Pro (God Mode) backtest (read-only Kite data; option prices from the EOD archive; no orders)
-        if: steps.t.outputs.mode == 'godmode' || steps.t.outputs.mode == 'godmode_x' || steps.t.outputs.mode == 'godmode_u2' || steps.t.outputs.mode == 'godmode_u3' || steps.t.outputs.mode == 'godmode_u4' || steps.t.outputs.mode == 'godmode_u5' || steps.t.outputs.mode == 'godmode_u6' || steps.t.outputs.mode == 'godmode_u7' || steps.t.outputs.mode == 'godmode_t1' || steps.t.outputs.mode == 'pricer_cal' || steps.t.outputs.mode == 'optpath' || steps.t.outputs.mode == 'godmode_u8'
+        if: steps.t.outputs.mode == 'godmode' || steps.t.outputs.mode == 'godmode_x' || steps.t.outputs.mode == 'godmode_u2' || steps.t.outputs.mode == 'godmode_u3' || steps.t.outputs.mode == 'godmode_u4' || steps.t.outputs.mode == 'godmode_u5' || steps.t.outputs.mode == 'godmode_u6' || steps.t.outputs.mode == 'godmode_u7' || steps.t.outputs.mode == 'godmode_t1' || steps.t.outputs.mode == 'pricer_cal' || steps.t.outputs.mode == 'optpath' || steps.t.outputs.mode == 'godmode_u8' || steps.t.outputs.mode == 'godmode_u9'
         env:
           GH_TOKEN: ${{ github.token }}
           KITE_API_KEY: ${{ secrets.KITE_API_KEY }}
           KITE_API_SECRET: ${{ secrets.KITE_API_SECRET }}
         run: |
           [ -f .kite/token.enc ] && export KITE_ACCESS_TOKEN="$(openssl enc -d -aes-256-cbc -pbkdf2 -in .kite/token.enc -pass env:KITE_API_SECRET)" && echo "::add-mask::$KITE_ACCESS_TOKEN"
-          if [ "${{ steps.t.outputs.mode }}" = godmode_u8 ]; then timeout 330m python -m algo.godmode.upgrade8; elif [ "${{ steps.t.outputs.mode }}" = optpath ]; then timeout 60m python -m algo.optlab.optpath; elif [ "${{ steps.t.outputs.mode }}" = pricer_cal ]; then timeout 60m python -m algo.godmode.pricer_cal; elif [ "${{ steps.t.outputs.mode }}" = godmode_t1 ]; then timeout 120m python -m algo.godmode.t1book; elif [ "${{ steps.t.outputs.mode }}" = godmode_u7 ]; then timeout 300m python -m algo.godmode.upgrade7; elif [ "${{ steps.t.outputs.mode }}" = godmode_u6 ]; then timeout 300m python -m algo.godmode.upgrade6; elif [ "${{ steps.t.outputs.mode }}" = godmode_u5 ]; then timeout 200m python -m algo.godmode.upgrade5; elif [ "${{ steps.t.outputs.mode }}" = godmode_u4 ]; then timeout 200m python -m algo.godmode.upgrade4; elif [ "${{ steps.t.outputs.mode }}" = godmode_u3 ]; then timeout 200m python -m algo.godmode.upgrade3; elif [ "${{ steps.t.outputs.mode }}" = godmode_u2 ]; then timeout 200m python -m algo.godmode.upgrade2; elif [ "${{ steps.t.outputs.mode }}" = godmode_x ]; then timeout 200m python -m algo.godmode.experiments; else timeout 120m python -m algo.godmode.run_backtest; fi
+          if [ "${{ steps.t.outputs.mode }}" = godmode_u9 ]; then timeout 330m python -m algo.godmode.upgrade9; elif [ "${{ steps.t.outputs.mode }}" = godmode_u8 ]; then timeout 330m python -m algo.godmode.upgrade8; elif [ "${{ steps.t.outputs.mode }}" = optpath ]; then timeout 60m python -m algo.optlab.optpath; elif [ "${{ steps.t.outputs.mode }}" = pricer_cal ]; then timeout 60m python -m algo.godmode.pricer_cal; elif [ "${{ steps.t.outputs.mode }}" = godmode_t1 ]; then timeout 120m python -m algo.godmode.t1book; elif [ "${{ steps.t.outputs.mode }}" = godmode_u7 ]; then timeout 300m python -m algo.godmode.upgrade7; elif [ "${{ steps.t.outputs.mode }}" = godmode_u6 ]; then timeout 300m python -m algo.godmode.upgrade6; elif [ "${{ steps.t.outputs.mode }}" = godmode_u5 ]; then timeout 200m python -m algo.godmode.upgrade5; elif [ "${{ steps.t.outputs.mode }}" = godmode_u4 ]; then timeout 200m python -m algo.godmode.upgrade4; elif [ "${{ steps.t.outputs.mode }}" = godmode_u3 ]; then timeout 200m python -m algo.godmode.upgrade3; elif [ "${{ steps.t.outputs.mode }}" = godmode_u2 ]; then timeout 200m python -m algo.godmode.upgrade2; elif [ "${{ steps.t.outputs.mode }}" = godmode_x ]; then timeout 200m python -m algo.godmode.experiments; else timeout 120m python -m algo.godmode.run_backtest; fi
       - name: Archive instruments + capture options
-        if: steps.c.outputs.cache-matched-key != '' && !contains('eod godmode godmode_x godmode_u2 godmode_u3 godmode_u4 godmode_u5 godmode_u6 godmode_u7 godmode_t1 pricer_cal optpath godmode_u8', steps.t.outputs.mode)
+        if: steps.c.outputs.cache-matched-key != '' && !contains('eod godmode godmode_x godmode_u2 godmode_u3 godmode_u4 godmode_u5 godmode_u6 godmode_u7 godmode_t1 pricer_cal optpath godmode_u8 godmode_u9', steps.t.outputs.mode)
         env:
           KITE_API_KEY: ${{ secrets.KITE_API_KEY }}
           KITE_API_SECRET: ${{ secrets.KITE_API_SECRET }}
@@ -132,7 +132,7 @@ jobs:
           timeout 60m python -m algo.godmode.pricer_cal --milestone || echo "::warning::pricer milestone check failed (atlas data unaffected)"
           timeout 60m python -m algo.optlab.optpath --milestone || echo "::warning::1m option path milestone check failed (atlas data unaffected)"
       - name: Save
-        if: always() && (steps.c.outputs.cache-matched-key != '' || contains('eod daily godmode godmode_x godmode_u2 godmode_u3 godmode_u4 godmode_u5 godmode_u6 godmode_u7 godmode_t1 pricer_cal optpath godmode_u8', steps.t.outputs.mode))
+        if: always() && (steps.c.outputs.cache-matched-key != '' || contains('eod daily godmode godmode_x godmode_u2 godmode_u3 godmode_u4 godmode_u5 godmode_u6 godmode_u7 godmode_t1 pricer_cal optpath godmode_u8 godmode_u9', steps.t.outputs.mode))
         run: |
           git config user.name "algo-bot"; git config user.email "algo-bot@users.noreply.github.com"
           for p in data/atlas results/atlas_v2; do [ -e "$p" ] && { git add "$p" 2>/dev/null || true; }; done   # results/ is private (stage 3)
