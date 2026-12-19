@@ -25,7 +25,7 @@ on:
         required: false
         default: ""
       months:
-        description: "eod: first and last month, e.g. 2019-01 2026-12 (default: the current month)"
+        description: "eod: first and last month, e.g. 2019-01 2026-12 (default: the current month); godmode_u12: shard A|1|2|3|4"
         required: false
         default: ""
 
@@ -103,6 +103,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           KITE_API_KEY: ${{ secrets.KITE_API_KEY }}
           KITE_API_SECRET: ${{ secrets.KITE_API_SECRET }}
+          U12_SHARD: ${{ github.event.inputs.months }}
         run: |
           [ -f .kite/token.enc ] && export KITE_ACCESS_TOKEN="$(openssl enc -d -aes-256-cbc -pbkdf2 -in .kite/token.enc -pass env:KITE_API_SECRET)" && echo "::add-mask::$KITE_ACCESS_TOKEN"
           if [ "${{ steps.t.outputs.mode }}" = godmode_u12 ]; then timeout 330m python -m algo.godmode.upgrade12; elif [ "${{ steps.t.outputs.mode }}" = godmode_u11 ]; then timeout 300m python -m algo.godmode.upgrade11; elif [ "${{ steps.t.outputs.mode }}" = godmode_u10 ]; then timeout 320m python -m algo.godmode.upgrade10; elif [ "${{ steps.t.outputs.mode }}" = godmode_u9 ]; then timeout 330m python -m algo.godmode.upgrade9; elif [ "${{ steps.t.outputs.mode }}" = godmode_u8 ]; then timeout 330m python -m algo.godmode.upgrade8; elif [ "${{ steps.t.outputs.mode }}" = optpath ]; then timeout 60m python -m algo.optlab.optpath; elif [ "${{ steps.t.outputs.mode }}" = pricer_cal ]; then timeout 60m python -m algo.godmode.pricer_cal; elif [ "${{ steps.t.outputs.mode }}" = godmode_t1 ]; then timeout 120m python -m algo.godmode.t1book; elif [ "${{ steps.t.outputs.mode }}" = godmode_u7 ]; then timeout 300m python -m algo.godmode.upgrade7; elif [ "${{ steps.t.outputs.mode }}" = godmode_u6 ]; then timeout 300m python -m algo.godmode.upgrade6; elif [ "${{ steps.t.outputs.mode }}" = godmode_u5 ]; then timeout 200m python -m algo.godmode.upgrade5; elif [ "${{ steps.t.outputs.mode }}" = godmode_u4 ]; then timeout 200m python -m algo.godmode.upgrade4; elif [ "${{ steps.t.outputs.mode }}" = godmode_u3 ]; then timeout 200m python -m algo.godmode.upgrade3; elif [ "${{ steps.t.outputs.mode }}" = godmode_u2 ]; then timeout 200m python -m algo.godmode.upgrade2; elif [ "${{ steps.t.outputs.mode }}" = godmode_x ]; then timeout 200m python -m algo.godmode.experiments; else timeout 120m python -m algo.godmode.run_backtest; fi
