@@ -79,10 +79,24 @@ jobs:
           restore-keys: kite-token-${{ steps.t.outputs.day }}-
       - name: Already logged in today
         id: skip
+        env:
+          KITE_API_KEY: ${{ secrets.KITE_API_KEY }}
+          KITE_API_SECRET: ${{ secrets.KITE_API_SECRET }}
         run: |
           if [ "${{ steps.t.outputs.task }}" = late ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ -n "${{ steps.c.outputs.cache-matched-key }}" ] && { [ "${{ steps.t.outputs.task }}" = poll ] || [ "${{ steps.t.outputs.task }}" = morning ]; }; then
-            echo "Kite already logged in today - nothing to do."; echo "skip=1" >> "$GITHUB_OUTPUT"
+            # A cached token can be stale (a login before 06:00 IST expires at 06:00 the same day): check it (read-only GET).
+            CODE=000
+            if [ -f .kite/token.enc ]; then
+              TOK="$(openssl enc -d -aes-256-cbc -pbkdf2 -in .kite/token.enc -pass env:KITE_API_SECRET 2>/dev/null)" && echo "::add-mask::$TOK"
+              [ -n "$TOK" ] && CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "X-Kite-Version: 3" -H "Authorization: token $KITE_API_KEY:$TOK" https://api.kite.trade/user/profile)
+              unset TOK
+            fi
+            if [ "$CODE" = 200 ]; then
+              echo "Kite already logged in today - nothing to do."; echo "skip=1" >> "$GITHUB_OUTPUT"
+            else
+              echo "Cached Kite token is not valid (HTTP $CODE) - sending a fresh login link."
+            fi
           fi
           rm -rf .kite
       - uses: actions/setup-python@v6
