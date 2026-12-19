@@ -4,10 +4,18 @@ name: live
 run-name: live ${{ github.event.inputs.task || 'schedule' }}
 
 on:
+  # PAPER13 only (owner approval 19 Dec 2026): paper-only signals for S01-S13, Kite read-only, no orders. The old live
+  # tasks below keep NO schedule (they stay OFF). am = 08:40 / 09:00 / 09:12 IST tries (waits for the Telegram login),
+  # pm = 11:45 IST (queues behind am in the 'live' concurrency group and starts when am stops at 12:25 IST).
+  schedule:
+    - cron: "10 3 * * 1-5"
+    - cron: "30 3 * * 1-5"
+    - cron: "42 3 * * 1-5"
+    - cron: "15 6 * * 1-5"
   workflow_dispatch:
     inputs:
       task:
-        description: "condor | trend | close | capture | history | reader | futprobe | demand | stockslive | stocksloop | dashboard | stocks | stocks-YYYY-MM-DD (replay)"
+        description: "paper13am | paper13pm | paper13nologin | condor | trend | close | capture | history | reader | futprobe | demand | stockslive | stocksloop | dashboard | stocks | stocks-YYYY-MM-DD (replay)"
         required: true
         default: capture
 
@@ -23,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CRYPT_KEY: ${{ secrets.KITE_API_SECRET }}
-    timeout-minutes: 175   # stocksloop runs ~10:06-12:32 IST
+    timeout-minutes: 300   # paper13am ~08:40-12:25 IST, paper13pm up to 11:45-15:50 IST; stocksloop has its own timeout
     steps:
       - name: Pick the task
         id: t
@@ -37,6 +45,8 @@ jobs:
             "50 4-8 * * 1-5") T=demandstocks ;;
             "50 9 * * 1-5") T=demand ;;
             "5 5 * * 1-5"|"20 6 * * 1-5") T=stockslive ;;
+            "10 3 * * 1-5"|"30 3 * * 1-5"|"42 3 * * 1-5") T=paper13am ;;
+            "15 6 * * 1-5") T=paper13pm ;;
             *) T="$INPUT_TASK" ;;
           esac
           [[ "$T" =~ ^[a-z]+(-[0-9]{4}-[0-9]{2}-[0-9]{2})?$ ]] || { echo "bad task"; exit 1; }
@@ -56,6 +66,19 @@ jobs:
       - name: No login today
         if: steps.c.outputs.cache-matched-key == ''
         run: echo "No Kite login for ${{ steps.t.outputs.day }} - nothing to do (run the login workflow on trading days)."
+      - name: PAPER13 no-login alert (once a day, from 09:10 IST)
+        if: steps.c.outputs.cache-matched-key == '' && startsWith(steps.t.outputs.task, 'paper13')
+        env:
+          KITE_API_SECRET: ${{ secrets.KITE_API_SECRET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          NOW=$(TZ=Asia/Kolkata date +%H%M)
+          if [ "$NOW" -lt 0910 ] && [ "${{ steps.t.outputs.task }}" != paper13nologin ]; then echo "before 09:10 IST - a later try may still find the login"; exit 0; fi
+          pip install -q -r requirements.txt
+          python -m algo.paper13 nologin || echo "nologin alert failed"
+          git config user.name "algo-bot"; git config user.email "algo-bot@users.noreply.github.com"
+          bash tools/core.sh save "paper13: no login ${{ steps.t.outputs.day }}"
       - uses: actions/setup-python@v6
         if: steps.c.outputs.cache-matched-key != ''
         with:
@@ -88,6 +111,9 @@ jobs:
             stocksloop) timeout 9600 python -m algo.stocksloop || { echo "::error::bar-close stock loop failed or timed out"; exit 1; } ;;
             stockslive) timeout 900 python -m algo.fnostocks live || { echo "::error::stock scan failed or timed out (15 min)"; exit 1; } ;;
             dashboard) python -m algo.dashboard ;;
+            paper13am) PAPER13_SAVE_CMD="bash tools/core.sh save 'paper13 state'" timeout 290m python -m algo.paper13 am ;;
+            paper13pm) PAPER13_SAVE_CMD="bash tools/core.sh save 'paper13 state'" timeout 290m python -m algo.paper13 pm ;;
+            paper13nologin) python -m algo.paper13 nologin ;;
             replaydump) python -m algo.fnostocks dump ;;
             stocks) python -m algo.fnostocks paper ;;
             tips-*) T="${{ steps.t.outputs.task }}"; D="${T#tips-}"; [[ "$D" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] && python -m algo.tips "$D" ;;
