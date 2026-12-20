@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "pair | morning | poll | test"
+        description: "pair | morning | poll | test | paper13test"
         required: true
         default: pair
 
@@ -59,7 +59,7 @@ jobs:
               echo "A telegram run already happened today ($EARLIER) - no second link."; echo "task=late" >> "$GITHUB_OUTPUT"; exit 0
             fi
           fi
-          case "$T" in pair|morning|poll|test) ;; *) echo "unknown task"; exit 1 ;; esac
+          case "$T" in pair|morning|poll|test|paper13test) ;; *) echo "unknown task"; exit 1 ;; esac
           echo "task=$T" >> "$GITHUB_OUTPUT"
           echo "day=$(TZ=Asia/Kolkata date +%F)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
@@ -113,6 +113,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
+          if [ "${{ steps.t.outputs.task }}" = paper13test ]; then pip install -q -r requirements.txt && python -m algo.paper13 test; exit $?; fi
           python -m algo.tg "${{ steps.t.outputs.task }}"
           if [ -f .kite/token.enc ]; then echo "LOGGED=1" >> "$GITHUB_ENV"; else echo "::warning::No Kite token saved by this run - the owner is NOT logged in yet; scans will not run until login."; fi
       - uses: actions/cache/save@v5
