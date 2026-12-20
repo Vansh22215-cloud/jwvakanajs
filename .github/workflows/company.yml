@@ -48,8 +48,9 @@ jobs:
         run: |
           T="${INPUT_TASK:-run}"; B="${INPUT_BATCH:-150}"
           case "$T" in
-            run)        python -m algo.company_day run --batch "$B"; R1=$?
-                        python -m algo.compounder_v2 run --batch 150; R2=$?      # v2 after v1, every scheduled run
+            run)        R1=0; R2=0
+                        python -m algo.company_day run --batch "$B" || R1=$?
+                        python -m algo.compounder_v2 run --batch 150 || R2=$?    # v2 after v1, even if v1 failed
                         exit $(( R1 || R2 )) ;;
             dry|track)  python -m algo.company_day "$T" --batch "$B" ;;
             refresh)    python -m algo.company_day refresh "$B" ;;
