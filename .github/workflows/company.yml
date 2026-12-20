@@ -1,0 +1,57 @@
+# Company of the day: one research pick (fundamentals, all NSE companies) sent to Telegram every weekday evening.
+# Not a trade signal; no Kite, no orders. Code: algo/company_day.py (private core). Times are UTC (IST - 5:30).
+name: company
+
+on:
+  schedule:
+    - cron: "11 13 * * 1-5"    # 18:41 IST
+    - cron: "41 14 * * 1-5"    # 20:11 IST retry (sends nothing if today's pick already went out)
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "run | dry | refresh | track"
+        required: true
+        default: dry
+      batch:
+        description: "companies to refresh (run/dry: 150; refresh: 3000 = all)"
+        required: false
+        default: "150"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: company
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v5
+      - name: Link private core
+        env:
+          CORE_TOKEN: ${{ secrets.CORE_TOKEN }}
+        run: bash tools/core.sh pull
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - name: Company of the day
+        env:
+          KITE_API_SECRET: ${{ secrets.KITE_API_SECRET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          INPUT_TASK: ${{ github.event.inputs.task }}
+          INPUT_BATCH: ${{ github.event.inputs.batch }}
+        run: |
+          T="${INPUT_TASK:-run}"; B="${INPUT_BATCH:-150}"
+          case "$T" in run|dry|track) python -m algo.company_day "$T" --batch "$B" ;;
+                       refresh) python -m algo.company_day refresh "$B" ;;
+                       *) echo "unknown task"; exit 1 ;; esac
+      - name: Save results
+        if: always()
+        env:
+          CORE_TOKEN: ${{ secrets.CORE_TOKEN }}
+        run: CORE_PATHS=results/company bash tools/core.sh save "company of the day"
