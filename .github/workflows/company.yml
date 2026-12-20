@@ -1,4 +1,4 @@
-# Company of the day (v1) + Under-the-Radar Compounder v2: research picks (fundamentals, all NSE companies) sent to Telegram every weekday evening.
+# Under-the-Radar Compounder v2 (daily) + Company of the day v1 (manual only): research picks (fundamentals, all NSE companies) sent to Telegram every weekday evening.
 # Not a trade signal; no Kite, no orders. Code: algo/company_day.py (private core). Times are UTC (IST - 5:30).
 name: company
 
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "v1: run | dry | refresh | track   v2: v2run | v2dry | v2refresh | v2track | v2backtest"
+        description: "run = daily v2 send | v1: v1run | dry | refresh | track   v2: v2run | v2dry | v2refresh | v2track | v2backtest"
         required: true
         default: dry
       batch:
@@ -48,10 +48,8 @@ jobs:
         run: |
           T="${INPUT_TASK:-run}"; B="${INPUT_BATCH:-150}"
           case "$T" in
-            run)        R1=0; R2=0
-                        python -m algo.company_day run --batch "$B" || R1=$?
-                        python -m algo.compounder_v2 run --batch 150 || R2=$?    # v2 after v1, even if v1 failed
-                        exit $(( R1 || R2 )) ;;
+            run)        python -m algo.compounder_v2 run --batch 150 ;;      # owner 21 Dec: daily message = v2 only
+            v1run)      python -m algo.company_day run --batch "$B" ;;      # v1 kept, manual only
             dry|track)  python -m algo.company_day "$T" --batch "$B" ;;
             refresh)    python -m algo.company_day refresh "$B" ;;
             v2run|v2dry|v2track|v2backtest) python -m algo.compounder_v2 "${T#v2}" --batch "$B" ;;
