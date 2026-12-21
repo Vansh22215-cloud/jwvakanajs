@@ -118,6 +118,7 @@ jobs:
       - name: GTX + Money Waves MASTER backtest (read-only Kite data; real 1m option candles only; no orders)
         if: steps.t.outputs.mode == 'gtxmw'
         env:
+          GH_TOKEN: ${{ github.token }}
           KITE_API_KEY: ${{ secrets.KITE_API_KEY }}
           KITE_API_SECRET: ${{ secrets.KITE_API_SECRET }}
         run: |
