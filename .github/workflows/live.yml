@@ -111,8 +111,12 @@ jobs:
             stocksloop) timeout 9600 python -m algo.stocksloop || { echo "::error::bar-close stock loop failed or timed out"; exit 1; } ;;
             stockslive) timeout 900 python -m algo.fnostocks live || { echo "::error::stock scan failed or timed out (15 min)"; exit 1; } ;;
             dashboard) python -m algo.dashboard ;;
-            paper13am) PAPER13_SAVE_CMD="bash tools/core.sh save 'paper13 state'" timeout 290m python -m algo.paper13 am ;;
-            paper13pm) PAPER13_SAVE_CMD="bash tools/core.sh save 'paper13 state'" timeout 290m python -m algo.paper13 pm ;;
+            paper13am) python -m algo.champion watch & CW=$!                     # BTST Champion card (paper only, reads PAPER13 S05)
+                       R=0; PAPER13_SAVE_CMD="bash tools/core.sh save 'paper13 state'" timeout 290m python -m algo.paper13 am || R=$?
+                       kill $CW 2>/dev/null || true; python -m algo.champion sync || echo 'champion sync failed'; exit $R ;;
+            paper13pm) python -m algo.champion watch & CW=$!                     # BTST Champion card (paper only, reads PAPER13 S05)
+                       R=0; PAPER13_SAVE_CMD="bash tools/core.sh save 'paper13 state'" timeout 290m python -m algo.paper13 pm || R=$?
+                       kill $CW 2>/dev/null || true; python -m algo.champion sync || echo 'champion sync failed'; exit $R ;;
             paper13nologin) python -m algo.paper13 nologin ;;
             replaydump) python -m algo.fnostocks dump ;;
             stocks) python -m algo.fnostocks paper ;;
