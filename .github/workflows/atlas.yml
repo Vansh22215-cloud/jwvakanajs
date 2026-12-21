@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "daily | archive | capture | eod | quotes | godmode | godmode_x | godmode_u2 | godmode_u3 | godmode_u4 | godmode_u5 | godmode_u6 | godmode_u7 | godmode_t1 | pricer_cal | optpath | godmode_u8 | godmode_u9 | godmode_u10 | godmode_u11 | godmode_u12 | paper13_replay"
+        description: "daily | archive | capture | eod | quotes | godmode | godmode_x | godmode_u2 | godmode_u3 | godmode_u4 | godmode_u5 | godmode_u6 | godmode_u7 | godmode_t1 | pricer_cal | optpath | godmode_u8 | godmode_u9 | godmode_u10 | godmode_u11 | godmode_u12 | paper13_replay | gtxmw"
         required: true
         default: daily
       day:
@@ -50,7 +50,7 @@ jobs:
         run: |
           case "${{ github.event.schedule }}" in "0 5 * * 1-5"|"0 7 * * 1-5"|"0 9 * * 1-5") MODE=quotes ;; esac
           [ -z "$MODE" ] && MODE=daily
-          case "$MODE" in daily|archive|capture|eod|quotes|godmode|godmode_x|godmode_u2|godmode_u3|godmode_u4|godmode_u5|godmode_u6|godmode_u7|godmode_t1|pricer_cal|optpath|godmode_u8|godmode_u9|godmode_u10|godmode_u11|godmode_u12|paper13_replay) ;; *) echo "bad mode"; exit 1 ;; esac
+          case "$MODE" in daily|archive|capture|eod|quotes|godmode|godmode_x|godmode_u2|godmode_u3|godmode_u4|godmode_u5|godmode_u6|godmode_u7|godmode_t1|pricer_cal|optpath|godmode_u8|godmode_u9|godmode_u10|godmode_u11|godmode_u12|paper13_replay|gtxmw) ;; *) echo "bad mode"; exit 1 ;; esac
           [ -z "$DAY" ] && DAY=$(TZ=Asia/Kolkata date +%F)
           [[ "$DAY" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "bad day"; exit 1; }
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"; echo "day=$DAY" >> "$GITHUB_OUTPUT"
@@ -115,8 +115,18 @@ jobs:
           set -o pipefail
           python3 tools/gitcrypt.py setup
           timeout 60m python -m algo.paper13 replay $REPLAY_DAYS 2>&1 | tail -200
+      - name: GTX + Money Waves MASTER backtest (read-only Kite data; real 1m option candles only; no orders)
+        if: steps.t.outputs.mode == 'gtxmw'
+        env:
+          KITE_API_KEY: ${{ secrets.KITE_API_KEY }}
+          KITE_API_SECRET: ${{ secrets.KITE_API_SECRET }}
+        run: |
+          set -o pipefail
+          [ -f .kite/token.enc ] && export KITE_ACCESS_TOKEN="$(openssl enc -d -aes-256-cbc -pbkdf2 -in .kite/token.enc -pass env:KITE_API_SECRET)" && echo "::add-mask::$KITE_ACCESS_TOKEN"
+          pip install -q python-dotenv kiteconnect || echo "::warning::kiteconnect not installed - the in-repo read-only REST client is used"
+          timeout 60m python -m algo.gtx_mw --index NIFTY --months 6 2>&1 | tail -120
       - name: Archive instruments + capture options
-        if: steps.c.outputs.cache-matched-key != '' && !contains('eod godmode godmode_x godmode_u2 godmode_u3 godmode_u4 godmode_u5 godmode_u6 godmode_u7 godmode_t1 pricer_cal optpath godmode_u8 godmode_u9 godmode_u10 godmode_u11 godmode_u12 paper13_replay', steps.t.outputs.mode)
+        if: steps.c.outputs.cache-matched-key != '' && !contains('eod godmode godmode_x godmode_u2 godmode_u3 godmode_u4 godmode_u5 godmode_u6 godmode_u7 godmode_t1 pricer_cal optpath godmode_u8 godmode_u9 godmode_u10 godmode_u11 godmode_u12 paper13_replay gtxmw', steps.t.outputs.mode)
         env:
           KITE_API_KEY: ${{ secrets.KITE_API_KEY }}
           KITE_API_SECRET: ${{ secrets.KITE_API_SECRET }}
@@ -141,7 +151,7 @@ jobs:
           timeout 60m python -m algo.godmode.pricer_cal --milestone || echo "::warning::pricer milestone check failed (atlas data unaffected)"
           timeout 60m python -m algo.optlab.optpath --milestone || echo "::warning::1m option path milestone check failed (atlas data unaffected)"
       - name: Save
-        if: always() && (steps.c.outputs.cache-matched-key != '' || contains('eod daily godmode godmode_x godmode_u2 godmode_u3 godmode_u4 godmode_u5 godmode_u6 godmode_u7 godmode_t1 pricer_cal optpath godmode_u8 godmode_u9 godmode_u10 godmode_u11 godmode_u12 paper13_replay', steps.t.outputs.mode))
+        if: always() && (steps.c.outputs.cache-matched-key != '' || contains('eod daily godmode godmode_x godmode_u2 godmode_u3 godmode_u4 godmode_u5 godmode_u6 godmode_u7 godmode_t1 pricer_cal optpath godmode_u8 godmode_u9 godmode_u10 godmode_u11 godmode_u12 paper13_replay gtxmw', steps.t.outputs.mode))
         run: |
           git config user.name "algo-bot"; git config user.email "algo-bot@users.noreply.github.com"
           for p in data/atlas results/atlas_v2; do [ -e "$p" ] && { git add "$p" 2>/dev/null || true; }; done   # results/ is private (stage 3)

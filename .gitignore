@@ -32,3 +32,6 @@ data/eq_daily.parquet
 *.token
 *token*.json
 .env*
+
+# Kite data cache (gtx_mw)
+cache/
