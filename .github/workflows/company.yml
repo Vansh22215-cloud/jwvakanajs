@@ -1,15 +1,16 @@
-# Under-the-Radar Compounder v2 (daily) + Company of the day v1 (manual only): research picks (fundamentals, all NSE companies) sent to Telegram every weekday evening.
+# Company of the MONTH (owner 22 Dec 2026): one long-term, under-the-radar company per month. Runs every weekday to refresh
+# company statements; sends only on the first run of each month. v2 daily + v1 daily: manual only.
 # Not a trade signal; no Kite, no orders. Code: algo/company_day.py (private core). Times are UTC (IST - 5:30).
 name: company
 
 on:
   schedule:
     - cron: "11 13 * * 1-5"    # 18:41 IST
-    - cron: "41 14 * * 1-5"    # 20:11 IST retry (sends nothing if today's pick already went out)
+    - cron: "41 14 * * 1-5"    # 20:11 IST retry (sends nothing if this month's pick already went out)
   workflow_dispatch:
     inputs:
       task:
-        description: "run = daily v2 send | v1: v1run | dry | refresh | track   v2: v2run | v2dry | v2refresh | v2track | v2backtest"
+        description: "run = company of the month (sends once a month) | monthdry | v1: v1run | dry | refresh | track   v2: v2run | v2dry | v2refresh | v2track | v2backtest"
         required: true
         default: dry
       batch:
@@ -48,7 +49,8 @@ jobs:
         run: |
           T="${INPUT_TASK:-run}"; B="${INPUT_BATCH:-150}"
           case "$T" in
-            run)        python -m algo.compounder_v2 run --batch 150 ;;      # owner 21 Dec: daily message = v2 only
+            run)        python -m algo.company_month run --batch 150 ;;     # owner 22 Dec: ONE long-term company per month
+            monthdry)   python -m algo.company_month dry --batch "$B" ;;
             v1run)      python -m algo.company_day run --batch "$B" ;;      # v1 kept, manual only
             dry|track)  python -m algo.company_day "$T" --batch "$B" ;;
             refresh)    python -m algo.company_day refresh "$B" ;;
