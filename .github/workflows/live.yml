@@ -23,7 +23,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: live
+  # owner 31 Dec 2026: ATLAS stock scans back on. They get their OWN queue so a pending scan can never replace a
+  # pending paper13pm (GitHub keeps only the newest pending run per group); everything else stays in 'live'.
+  group: ${{ contains(fromJSON('["stocksloop","stockslive"]'), github.event.inputs.task) && 'live-stocks' || 'live' }}
   cancel-in-progress: false
 
 jobs:
@@ -108,7 +110,7 @@ jobs:
                       python -m algo.pattern_paper || echo 'pattern paper failed' ;;
             demandstocks) timeout 900 python -m algo.live demand || echo "::error::demand scan failed or timed out (15 min)"; timeout 900 python -m algo.fnostocks live || echo "::error::stock scan failed or timed out (15 min)"
                           python -m algo.live reader || echo 'reader failed' ;;
-            stocksloop) timeout 9600 python -m algo.stocksloop || { echo "::error::bar-close stock loop failed or timed out"; exit 1; } ;;
+            stocksloop) STOCKSLOOP_STOCKS_ONLY=1 timeout 9600 python -m algo.stocksloop || { echo "::error::bar-close stock loop failed or timed out"; exit 1; } ;;
             stockslive) timeout 900 python -m algo.fnostocks live || { echo "::error::stock scan failed or timed out (15 min)"; exit 1; } ;;
             dashboard) python -m algo.dashboard ;;
             paper13am) python -m algo.champion watch & CW=$!                     # BTST Champion card (paper only, reads PAPER13 S05)
