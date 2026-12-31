@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "daily | archive | capture | eod | quotes | godmode | godmode_x | godmode_u2 | godmode_u3 | godmode_u4 | godmode_u5 | godmode_u6 | godmode_u7 | godmode_t1 | pricer_cal | optpath | godmode_u8 | godmode_u9 | godmode_u10 | godmode_u11 | godmode_u12 | paper13_replay | gtxmw | narrow"
+        description: "daily | archive | capture | eod | quotes | godmode | godmode_x | godmode_u2 | godmode_u3 | godmode_u4 | godmode_u5 | godmode_u6 | godmode_u7 | godmode_t1 | pricer_cal | optpath | godmode_u8 | godmode_u9 | godmode_u10 | godmode_u11 | godmode_u12 | paper13_replay | gtxmw | narrow | picker"
         required: true
         default: daily
       day:
@@ -50,7 +50,7 @@ jobs:
         run: |
           case "${{ github.event.schedule }}" in "0 5 * * 1-5"|"0 7 * * 1-5"|"0 9 * * 1-5") MODE=quotes ;; esac
           [ -z "$MODE" ] && MODE=daily
-          case "$MODE" in daily|archive|capture|eod|quotes|godmode|godmode_x|godmode_u2|godmode_u3|godmode_u4|godmode_u5|godmode_u6|godmode_u7|godmode_t1|pricer_cal|optpath|godmode_u8|godmode_u9|godmode_u10|godmode_u11|godmode_u12|paper13_replay|gtxmw|narrow) ;; *) echo "bad mode"; exit 1 ;; esac
+          case "$MODE" in daily|archive|capture|eod|quotes|godmode|godmode_x|godmode_u2|godmode_u3|godmode_u4|godmode_u5|godmode_u6|godmode_u7|godmode_t1|pricer_cal|optpath|godmode_u8|godmode_u9|godmode_u10|godmode_u11|godmode_u12|paper13_replay|gtxmw|narrow|picker) ;; *) echo "bad mode"; exit 1 ;; esac
           [ -z "$DAY" ] && DAY=$(TZ=Asia/Kolkata date +%F)
           [[ "$DAY" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "bad day"; exit 1; }
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"; echo "day=$DAY" >> "$GITHUB_OUTPUT"
@@ -131,8 +131,13 @@ jobs:
         run: |
           set -o pipefail
           timeout 20m python -m algo.narrow_check 2>&1 | tail -150
+      - name: Smart setup picker walk-forward (research only; decrypted 1-min data; no Kite, no orders)
+        if: steps.t.outputs.mode == 'picker'
+        run: |
+          set -o pipefail
+          timeout 60m python -m algo.picker 2>&1 | tail -150
       - name: Archive instruments + capture options
-        if: steps.c.outputs.cache-matched-key != '' && !contains('eod godmode godmode_x godmode_u2 godmode_u3 godmode_u4 godmode_u5 godmode_u6 godmode_u7 godmode_t1 pricer_cal optpath godmode_u8 godmode_u9 godmode_u10 godmode_u11 godmode_u12 paper13_replay gtxmw narrow', steps.t.outputs.mode)
+        if: steps.c.outputs.cache-matched-key != '' && !contains('eod godmode godmode_x godmode_u2 godmode_u3 godmode_u4 godmode_u5 godmode_u6 godmode_u7 godmode_t1 pricer_cal optpath godmode_u8 godmode_u9 godmode_u10 godmode_u11 godmode_u12 paper13_replay gtxmw narrow picker', steps.t.outputs.mode)
         env:
           KITE_API_KEY: ${{ secrets.KITE_API_KEY }}
           KITE_API_SECRET: ${{ secrets.KITE_API_SECRET }}
@@ -157,7 +162,7 @@ jobs:
           timeout 60m python -m algo.godmode.pricer_cal --milestone || echo "::warning::pricer milestone check failed (atlas data unaffected)"
           timeout 60m python -m algo.optlab.optpath --milestone || echo "::warning::1m option path milestone check failed (atlas data unaffected)"
       - name: Save
-        if: always() && (steps.c.outputs.cache-matched-key != '' || contains('eod daily godmode godmode_x godmode_u2 godmode_u3 godmode_u4 godmode_u5 godmode_u6 godmode_u7 godmode_t1 pricer_cal optpath godmode_u8 godmode_u9 godmode_u10 godmode_u11 godmode_u12 paper13_replay gtxmw narrow', steps.t.outputs.mode))
+        if: always() && (steps.c.outputs.cache-matched-key != '' || contains('eod daily godmode godmode_x godmode_u2 godmode_u3 godmode_u4 godmode_u5 godmode_u6 godmode_u7 godmode_t1 pricer_cal optpath godmode_u8 godmode_u9 godmode_u10 godmode_u11 godmode_u12 paper13_replay gtxmw narrow picker', steps.t.outputs.mode))
         run: |
           git config user.name "algo-bot"; git config user.email "algo-bot@users.noreply.github.com"
           for p in data/atlas results/atlas_v2; do [ -e "$p" ] && { git add "$p" 2>/dev/null || true; }; done   # results/ is private (stage 3)
