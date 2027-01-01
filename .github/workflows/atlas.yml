@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "daily | archive | capture | eod | quotes | godmode | godmode_x | godmode_u2 | godmode_u3 | godmode_u4 | godmode_u5 | godmode_u6 | godmode_u7 | godmode_t1 | pricer_cal | optpath | godmode_u8 | godmode_u9 | godmode_u10 | godmode_u11 | godmode_u12 | paper13_replay | gtxmw | narrow | picker | sweep | chain"
+        description: "daily | archive | capture | eod | quotes | godmode | godmode_x | godmode_u2 | godmode_u3 | godmode_u4 | godmode_u5 | godmode_u6 | godmode_u7 | godmode_t1 | pricer_cal | optpath | godmode_u8 | godmode_u9 | godmode_u10 | godmode_u11 | godmode_u12 | paper13_replay | gtxmw | narrow | picker | sweep | chain | watch"
         required: true
         default: daily
       day:
@@ -50,7 +50,7 @@ jobs:
         run: |
           case "${{ github.event.schedule }}" in "0 5 * * 1-5"|"0 7 * * 1-5"|"0 9 * * 1-5") MODE=quotes ;; esac
           [ -z "$MODE" ] && MODE=daily
-          case "$MODE" in daily|archive|capture|eod|quotes|godmode|godmode_x|godmode_u2|godmode_u3|godmode_u4|godmode_u5|godmode_u6|godmode_u7|godmode_t1|pricer_cal|optpath|godmode_u8|godmode_u9|godmode_u10|godmode_u11|godmode_u12|paper13_replay|gtxmw|narrow|picker|sweep|chain) ;; *) echo "bad mode"; exit 1 ;; esac
+          case "$MODE" in daily|archive|capture|eod|quotes|godmode|godmode_x|godmode_u2|godmode_u3|godmode_u4|godmode_u5|godmode_u6|godmode_u7|godmode_t1|pricer_cal|optpath|godmode_u8|godmode_u9|godmode_u10|godmode_u11|godmode_u12|paper13_replay|gtxmw|narrow|picker|sweep|chain|watch) ;; *) echo "bad mode"; exit 1 ;; esac
           [ -z "$DAY" ] && DAY=$(TZ=Asia/Kolkata date +%F)
           [[ "$DAY" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "bad day"; exit 1; }
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"; echo "day=$DAY" >> "$GITHUB_OUTPUT"
@@ -152,6 +152,7 @@ jobs:
           export KITE_ACCESS_TOKEN="$(openssl enc -d -aes-256-cbc -pbkdf2 -in .kite/token.enc -pass env:KITE_API_SECRET)"
           echo "::add-mask::$KITE_ACCESS_TOKEN"
           rc=0
+          if [ "$MODE" = watch ]; then timeout 200m python -m algo.livewatch || echo "::error::watch failed"; echo "rc=0" >> "$GITHUB_ENV"; exit 0; fi   # live NIFTY setup watcher (read-only GET)
           if [ "$MODE" = chain ]; then timeout 5m python -m algo.chain 5000 || echo "::error::chain failed"; echo "rc=0" >> "$GITHUB_ENV"; exit 0; fi   # on-demand NIFTY chain/PCR/OI (read-only GET)
           if [ "$MODE" = quotes ]; then python -m algo.atlas.data.quotes || { echo "::error::quote snapshot failed"; rc=1; }; echo "rc=$rc" >> "$GITHUB_ENV"; exit 0; fi
           if [ "$MODE" != capture ]; then python -m algo.atlas.data.instruments "$DAY" || { echo "::error::instrument archive failed"; rc=1; }; fi
